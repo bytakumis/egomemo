@@ -1,3 +1,4 @@
+import { translate } from '../shared/localization'
 import { readdir } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -188,7 +189,7 @@ export class Documents {
         if (result.status !== 'written') {
           await this.diskChanged(doc, true)
           this.change(doc, { status: 'conflict', external: doc.state.external ?? 'changed',
-            message: result.retained ? '競合した版を保持しました ' + result.retained : undefined })
+            message: result.retained ? translate(this.settings().language, '競合した版を保持しました {0}', result.retained) : undefined })
           await this.refreshDraft(doc)
           return false
         }

@@ -1,3 +1,4 @@
+import { languages } from './localization'
 import { z } from 'zod'
 
 export const MAX_PANES = 5
@@ -85,6 +86,7 @@ export const noteTemplateSchema = z.strictObject({
 })
 export type NoteTemplate = z.infer<typeof noteTemplateSchema>
 export const settingsSchema = z.strictObject({
+  language: z.enum(languages).default('ja'),
   noteName: z.string().min(1).max(140).refine(name => !/[/\\\0\r\n]/.test(name) && !name.startsWith('.')),
   noteTemplates: z.array(noteTemplateSchema).max(30).optional(),
   restoreSession: z.boolean(),
@@ -122,7 +124,7 @@ export const settingsSchema = z.strictObject({
 })
 export type Settings = z.infer<typeof settingsSchema>
 export const defaultSettings: Settings = {
-  noteName: 'Untitled', restoreSession: true, confirmDelete: true, useTrash: true,
+  language: 'ja', noteName: 'Untitled', restoreSession: true, confirmDelete: true, useTrash: true,
   mode: 'rich', editorFont: 'JetBrains Mono', editorSize: 14, lineHeight: 1.65, tabSize: 2,
   lineNumbers: true, wrap: true, autoIndent: true, autosave: true, autosaveMs: 500,
   theme: 'dark', accent: '#82AAFF', density: 'compact', explorerVisible: true, statusVisible: true,

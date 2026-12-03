@@ -1,3 +1,4 @@
+import { msg } from './store'
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react'
 import { X } from 'lucide-react'
 import { fileType } from '../shared/model'
@@ -88,7 +89,7 @@ export function Dialog({ label, children, close, className = '' }: { label: stri
     onCancel={event => { event.preventDefault(); close() }}
     onClick={event => { if (event.target === event.currentTarget) close() }}>
     <div className="dialog-inner">
-      <header className="dialog-header"><h2>{label}</h2><IconButton label="閉じる" onClick={close}><X size={15} /></IconButton></header>
+      <header className="dialog-header"><h2>{label}</h2><IconButton label={msg('閉じる')} onClick={close}><X size={15} /></IconButton></header>
       {children}
     </div>
   </dialog>
@@ -102,7 +103,7 @@ export function Prompt({ label, value = '', submit, close }: PromptProps) {
       if (name) { submit(name); close() }
     }}>
       <input aria-label={label} name="value" defaultValue={value} maxLength={192} required autoFocus onFocus={event => event.target.select()} />
-      <div className="dialog-actions"><Button onClick={close}>キャンセル</Button><Button type="submit" className="primary">保存</Button></div>
+      <div className="dialog-actions"><Button onClick={close}>{msg('キャンセル')}</Button><Button type="submit" className="primary">{msg('保存')}</Button></div>
     </form>
   </Dialog>
 }

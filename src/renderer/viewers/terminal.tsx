@@ -4,7 +4,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import { Copy, Eraser, Pencil } from 'lucide-react'
 import type { Pane, Settings, TerminalChunk } from '../../shared/model'
 import { api } from '../api'
-import { attempt, paneUpdate } from '../store'
+import { msg, attempt, paneUpdate } from '../store'
 import { IconButton, Prompt, Unavailable } from '../ui'
 
 export default function TerminalView({ pane, settings }: { pane: Pane; settings: Settings }) {
@@ -88,13 +88,13 @@ export default function TerminalView({ pane, settings }: { pane: Pane; settings:
   return <div className="terminal-view">
     <div className="viewer-tools"><span className="terminal-directory" title={cwd ?? 'Home'}>{cwd ?? 'Home'}</span><span className="flex-1" />
       {exited && <span>Exited</span>}
-      <IconButton label="ターミナル名を変更" onClick={() => setRename(true)}><Pencil size={13} /></IconButton>
-      <IconButton label="選択範囲をコピー" onClick={() => attempt(api.request('copy', { text: terminal.current?.getSelection() ?? '' }))}><Copy size={13} /></IconButton>
-      <IconButton label="ターミナル表示をクリア" onClick={() => terminal.current?.clear()}><Eraser size={13} /></IconButton>
+      <IconButton label={msg('ターミナル名を変更')} onClick={() => setRename(true)}><Pencil size={13} /></IconButton>
+      <IconButton label={msg('選択範囲をコピー')} onClick={() => attempt(api.request('copy', { text: terminal.current?.getSelection() ?? '' }))}><Copy size={13} /></IconButton>
+      <IconButton label={msg('ターミナル表示をクリア')} onClick={() => terminal.current?.clear()}><Eraser size={13} /></IconButton>
     </div>
     {error && <Unavailable title="Unable to start terminal" detail={error} />}
     <div ref={root} className="terminal-host" data-pty-input={id} aria-label="Terminal pane" />
-    {rename && <Prompt label="ターミナル名" value={content?.title} close={() => setRename(false)} submit={title => {
+    {rename && <Prompt label={msg('ターミナル名')} value={content?.title} close={() => setRename(false)} submit={title => {
       paneUpdate(id, current => current.content.kind === 'terminal' ? { ...current, content: { ...current.content, title } } : current)
     }} />}
   </div>
