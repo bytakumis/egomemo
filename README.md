@@ -10,7 +10,6 @@
   <a href="https://github.com/seiyaosawa/egomemo-oss/releases/latest"><strong>Download for Mac</strong></a>
   · <a href="#build-from-source">Build from source</a>
   · <a href="docs/guide.md">User and development guide</a>
-  · <a href="README.ja.md">日本語</a>
 </p>
 
 <p align="center">
@@ -58,3 +57,5 @@ The DMG is created in `release/`. You don’t need a paid Apple Developer Progra
 Created by [@seiyaosawa](https://github.com/seiyaosawa).
 
 The source code is licensed under [GPLv3](LICENSE). See [BRANDING.md](BRANDING.md) for the official name and icon, and [THIRD-PARTY.md](THIRD-PARTY.md) for bundled dependency notices.
+
+<p align="right"><sub><a href="README.ja.md">日本語</a></sub></p>
