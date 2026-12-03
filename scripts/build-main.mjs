@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import { writeThirdPartyNotices } from './write-third-party-notices.mjs'
 
 const require = createRequire(import.meta.url)
 // node-pty 1.1.0's macOS prebuild can be installed without execute bits
@@ -39,7 +40,8 @@ const cc = spawnSync('cc', [
 if (cc.error) throw cc.error
 if (cc.status !== 0) process.exit(cc.status ?? 1)
 
-await build({
+const bundle = await build({
+  metafile: true,
   entryPoints: {
     index: 'src/main/index.ts',
     preload: 'src/preload/index.ts',
@@ -53,3 +55,5 @@ await build({
   format: 'cjs',
   external: ['electron', 'node-pty', './local-fs.node'],
 })
+
+await writeThirdPartyNotices(bundle.metafile)

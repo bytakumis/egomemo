@@ -8,6 +8,7 @@ files:
 extraResources:
   - LICENSE
   - BRANDING.md
+  - THIRD-PARTY.md
 asar: true
 asarUnpack:
   - dist/main/fs-worker.cjs

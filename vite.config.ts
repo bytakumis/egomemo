@@ -4,5 +4,9 @@ import tailwind from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwind()],
-  build: { outDir: 'dist/renderer', target: 'es2023' },
+  build: {
+    outDir: 'dist/renderer',
+    target: 'es2023',
+    license: { fileName: 'THIRD-PARTY-RENDERER.md' },
+  },
 })
