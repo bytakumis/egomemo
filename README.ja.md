@@ -53,6 +53,10 @@ pnpm dist:mac
 
 DMGは `release/` に作られます。自分のMacでのビルドにApple Developer Programの有料登録は不要です。開発・テストコマンドと細かい仕様は[開発ガイド](docs/guide.ja.md)にあります。
 
+## コントリビュート
+
+不具合や改善案の報告、PRの出し方は [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
+
 ## ライセンス
 
 作者：[@seiyaosawa](https://github.com/seiyaosawa)
