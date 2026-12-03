@@ -55,7 +55,7 @@ DMGは `release/` に作られます。自分のMacでのビルドにApple Devel
 
 ## コントリビュート
 
-不具合や改善案の報告、PRの出し方は [CONTRIBUTING.md（英語）](CONTRIBUTING.md) を参照してください。報告やPRは日本語でも受け付けています。
+不具合や改善案の報告、PRの出し方は [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
 
 ## ライセンス
 
