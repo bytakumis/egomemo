@@ -387,6 +387,11 @@ const english = {
   "開いているターミナルを閉じてから再試行してください": "Close an open terminal and try again.",
   "開いているファイルがありません": "No file is open.",
   "開いているメモがありません": "No note is open.",
+  "余白のメモ": "A note in the margin",
+  "{0} 件のパッケージ風演出が完走。": "Simulated package operations completed: {0}.",
+  "転送 0 B。接続先なし。どこにも連絡していません。": "0 B transferred. No connections or requests.",
+  "インストール 0 件。ファイル変更 0 件。メモは開始前のまま。": "No installs or file changes. Your notes are just as you left them.",
+  "大がかりに見えることに成功。特に何もしていません。": "It looked busy. Nothing actually ran.",
   "開く": "Open",
 } as const
 

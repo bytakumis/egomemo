@@ -1,6 +1,6 @@
 import { Component, type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CircleAlert, CircleCheck, Command as CommandIcon, Ellipsis, PanelLeft, Pin, Plus, Search, Settings2, X } from 'lucide-react'
+import { CircleAlert, CircleCheck, Command as CommandIcon, Ellipsis, PanelLeft, Pin, Plus, Search, Settings2, Terminal as TerminalIcon, X } from 'lucide-react'
 import { basename, defaultSettings, fileType, MAX_PANES, type SaveStatus, type WorkspaceTab } from '../shared/model'
 import { api } from './api'
 import type { DropResult } from '../shared/ipc'
@@ -10,6 +10,9 @@ import { Palette, SearchPalette } from './palettes'
 import { WorkspacePanes } from './panes'
 import { RecoveryDialog, SettingsDialog, TrashDialog } from './settings'
 import { appearance } from './theme'
+import { keyIsComposing } from './scroll'
+import { shortcutId } from '../shared/shortcuts'
+import { TerminalShow, showShortcut } from './terminal-show'
 import { msg, accept, activePane, activeTab, adopt, attempt, copyTab, dismiss, endTab, failure, live, moveWindow, newTab,
   openImported, persist, pinTab, renameTab, reorderTab, routeChanged, settleEdits, switchTab, toast, toggleExplorer, ui, useApp } from './store'
 import { Button, FileIcon, IconButton, Prompt, Unavailable, useDisclosureDismissal } from './ui'
@@ -57,7 +60,9 @@ function Status() {
     <span className="pane-count" data-testid="pane-count">{tab.panes.length}/{MAX_PANES} panes</span>
   </footer>
 }
-function Tabs({ prompt }: { prompt: (action: PromptAction) => void }) {
+function Tabs({ prompt, show, setShow }: { prompt: (action: PromptAction) => void;
+  show: 'closed' | 'active' | 'inactive'; setShow: (show: 'closed' | 'active' | 'inactive') => void }) {
+  const resumeWorkspace = () => { if (show === 'active') setShow('inactive') }
   const workspace = useApp(state => state.model!.workspace)
   const documents = useApp(state => state.documents)
   const [windows, setWindows] = useState<Array<{ id: string; label: string }>>([])
@@ -69,7 +74,7 @@ function Tabs({ prompt }: { prompt: (action: PromptAction) => void }) {
   }, [])
   const chooseName = (tab: WorkspaceTab) => prompt({ label: msg('タブ名'), value: tab.title, submit: title => renameTab(tab.id, title) })
   const display = (tab: WorkspaceTab) => {
-    const current = workspace.active === tab.id
+    const current = show !== 'active' && workspace.active === tab.id
     const dirty = tab.panes.some(pane => pane.content.kind === 'file' && documents[pane.content.path]?.dirty)
     const first = tab.panes.find(pane => pane.content.kind === 'file')?.content
     return <div className={'workspace-tab ' + (current ? 'tab-active' : '')} key={tab.id}
@@ -79,7 +84,7 @@ function Tabs({ prompt }: { prompt: (action: PromptAction) => void }) {
         if (!id || !dragging.current) return
         event.preventDefault(); dragging.current.dropped = true; reorderTab(id, tab.id)
       }}>
-      <button type="button" role="tab" className="tab-label" aria-selected={current} onClick={() => attempt(switchTab(tab.id))}
+      <button type="button" role="tab" className="tab-label" aria-selected={current} onClick={() => { resumeWorkspace(); attempt(switchTab(tab.id)) }}
         onDoubleClick={() => chooseName(tab)} draggable
         onDragStart={event => { dragging.current = { id: tab.id, dropped: false, canceled: false }; event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData(appTab, tab.id) }}
         onDragEnd={event => {
@@ -103,10 +108,15 @@ function Tabs({ prompt }: { prompt: (action: PromptAction) => void }) {
     run()
   }
   return <div className="tab-bar">
-    <div className="tab-list" role="tablist" aria-label="Workspace tabs">{workspace.tabs.map(display)}</div>
-    <IconButton label="New Tab" onClick={newTab} disabled={workspace.tabs.length >= 100}><Plus size={17} /></IconButton>
+    <div className="tab-list" role="tablist" aria-label="Workspace tabs">{workspace.tabs.map(display)}
+      {show !== 'closed' && <div className={'workspace-tab ' + (show === 'active' ? 'tab-active' : '')}>
+        <button type="button" role="tab" className="tab-label" aria-selected={show === 'active'} onClick={() => setShow('active')}>
+          <TerminalIcon size={14} />Terminal Lab</button>
+        <IconButton label="Close Terminal Lab" className="tab-close" onClick={() => setShow('closed')}><X size={13} /></IconButton>
+      </div>}</div>
+    <IconButton label="New Tab" onClick={() => { resumeWorkspace(); newTab() }} disabled={workspace.tabs.length >= 100}><Plus size={17} /></IconButton>
     <span className="flex-1" />
-    <details className="anchored-menu tab-menu" onToggle={event => { if (event.currentTarget.open) attempt(api.request('windowChoices', null).then(setWindows)) }}>
+    {show !== 'active' && <details className="anchored-menu tab-menu" onToggle={event => { if (event.currentTarget.open) attempt(api.request('windowChoices', null).then(setWindows)) }}>
       <summary aria-label={msg('ワークスペースタブの操作')} title={msg('ワークスペースタブの操作')}><Ellipsis size={17} /></summary>
       <div className="inline-menu">
         <Button onClick={event => action(event, () => chooseName(tab))}>{msg('タブ名を変更')}</Button>
@@ -116,7 +126,7 @@ function Tabs({ prompt }: { prompt: (action: PromptAction) => void }) {
         {windows.map(window => <Button key={window.id} onClick={event =>
           action(event, () => attempt(moveWindow(tab.id, window.id)))}>{msg('{0} に移動', window.label)}</Button>)}
       </div>
-    </details>
+    </details>}
   </div>
 }
 function Toasts() {
@@ -137,6 +147,7 @@ function App() {
   const draftsOpen = useApp(state => state.draftsOpen)
   const [prompt, showPrompt] = useState<PromptAction | null>(null)
   const [error, setError] = useState('')
+  const [show, setShow] = useState<'closed' | 'active' | 'inactive'>('closed')
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   useEffect(() => { document.documentElement.lang = model?.settings.language ?? 'ja' }, [model?.settings.language])
   const colors = useMemo(() => appearance(model?.settings ?? defaultSettings, systemDark), [model?.settings, systemDark])
@@ -155,7 +166,9 @@ function App() {
         else beforeBootstrap.push(data)
       }),
       api.on('shortcut', id => {
-        if (live().model && !document.querySelector('dialog[open]')) execute(createCommands(showPrompt).find(command => command.id === id))
+        if (!live().model || document.querySelector('dialog[open]')) return
+        if (id === showShortcut) setShow('active')
+        else execute(createCommands(showPrompt).find(command => command.id === id))
       }),
       api.on('prepareClose', id => {
         attempt((async () => {
@@ -198,6 +211,24 @@ function App() {
     preference.addEventListener('change', changed)
     return () => preference.removeEventListener('change', changed)
   }, [])
+  useEffect(() => {
+    const capture = (event: KeyboardEvent) => {
+      if (!live().model || keyIsComposing(event) || document.querySelector('dialog[open]')) return
+      const mac = /mac/i.test(navigator.platform)
+      const id = shortcutId({ key: event.key, code: event.code, control: event.ctrlKey,
+        command: mac ? event.metaKey : event.ctrlKey, shift: event.shiftKey, alt: event.altKey, mac })
+      if (id !== showShortcut && !(show === 'active' && id)) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (event.repeat) return
+      if (id === showShortcut) setShow('active')
+      else if (id === 'close-tab') setShow('closed')
+      else if (id === 'new-tab') { setShow('inactive'); newTab() }
+      else if (id === 'next-tab' || id === 'prev-tab') setShow('inactive')
+    }
+    window.addEventListener('keydown', capture, true)
+    return () => window.removeEventListener('keydown', capture, true)
+  }, [show])
   if (!model) return error ? <Unavailable title="Unable to start egomemo" detail={error} />
     : <div className="loading app-loading">Starting…</div>
   const { settings, workspace } = model
@@ -218,12 +249,15 @@ function App() {
         <IconButton label="Settings" onClick={() => ui.settings(true)}><Settings2 size={17} /></IconButton>
       </div>
     </header>
-    <Tabs prompt={showPrompt} />
-    <div className="workbench">
+    <Tabs prompt={showPrompt} show={show} setShow={setShow} />
+    <div className="workbench" hidden={show === 'active'}>
       {workspace.explorer.visible && <><Explorer /><ExplorerDivider /></>}
       <WorkspacePanes dark={colors.isDark} />
     </div>
-    {settings.statusVisible && <Status />}
+    {show !== 'closed' && <div className="workbench" hidden={show !== 'active'}><TerminalShow /></div>}
+    {settings.statusVisible && (show === 'active'
+      ? <footer className="status-bar" aria-label="Workspace status"><span className="flex-1" /><span>5/5 panes</span></footer>
+      : <Status />)}
     <Toasts />
     {palette === 'search' && <SearchPalette />}
     {(palette === 'files' || palette === 'commands') && <Palette key={palette} kind={palette} commands={commands} />}

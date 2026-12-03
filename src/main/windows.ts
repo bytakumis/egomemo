@@ -192,7 +192,7 @@ export class Windows {
           || !win.webContents.focusedFrame?.url.startsWith('egomemo-report://preview/')) return
       const id = shortcutId({
         key: input.key, code: input.code, control: input.control, command: process.platform === 'darwin' ? input.meta : input.control,
-        shift: input.shift, alt: input.alt,
+        shift: input.shift, alt: input.alt, mac: process.platform === 'darwin',
       })
       if (id) { event.preventDefault(); this.post(context, 'shortcut', id) }
     })

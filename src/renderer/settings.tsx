@@ -53,6 +53,16 @@ export function SettingsDialog({ systemDark }: { systemDark: boolean }) {
           {section === '使い方' && <div className="help-guide">
             <p>{msg('egomemo は、メモを書きながら、となりで資料も読めるメモ帳です。')}</p>
             <ol>{guides[language].map(([title, description]) => <li key={title}><h4>{title}</h4><p>{description}</p></li>)}</ol>
+            {/mac/i.test(navigator.platform) && <details className="help-margin-note">
+              <summary>{msg('余白のメモ')}</summary>
+              {language === 'en' ? <>
+                <p><code>⌃ ⌥ ⇧ ⌘</code>. Bring all four together, then add <code>J</code>.</p>
+                <p>When the five windows open, type anything. To start the show, add the first symbol to <code>Enter</code>.</p>
+              </> : <>
+                <p><code>⌃ ⌥ ⇧ ⌘</code>。四つそろったら、最後の一文字は <code>J</code>。</p>
+                <p>五つの窓が開いたら、好きなだけ書いていい。走らせるときだけ、最初の記号を <code>Enter</code> に添えて。</p>
+              </>}
+            </details>}
           </div>}
           {section === '一般' && <>
             {options('language', msg('言語'), [['ja', '日本語'], ['en', 'English']])}
