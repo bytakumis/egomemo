@@ -13,7 +13,7 @@ import { appearance } from './theme'
 import { keyIsComposing } from './scroll'
 import { shortcutId } from '../shared/shortcuts'
 import { TerminalShow, showShortcut } from './terminal-show'
-import { accept, activePane, activeTab, adopt, attempt, copyTab, dismiss, endTab, failure, live, moveWindow, newTab,
+import { msg, accept, activePane, activeTab, adopt, attempt, copyTab, dismiss, endTab, failure, live, moveWindow, newTab,
   openImported, persist, pinTab, renameTab, reorderTab, routeChanged, settleEdits, switchTab, toast, toggleExplorer, ui, useApp } from './store'
 import { Button, FileIcon, IconButton, Prompt, Unavailable, useDisclosureDismissal } from './ui'
 import '@fontsource/jetbrains-mono/400.css'
@@ -72,7 +72,7 @@ function Tabs({ prompt, show, setShow }: { prompt: (action: PromptAction) => voi
     window.addEventListener('keydown', cancel)
     return () => window.removeEventListener('keydown', cancel)
   }, [])
-  const chooseName = (tab: WorkspaceTab) => prompt({ label: 'タブ名', value: tab.title, submit: title => renameTab(tab.id, title) })
+  const chooseName = (tab: WorkspaceTab) => prompt({ label: msg('タブ名'), value: tab.title, submit: title => renameTab(tab.id, title) })
   const display = (tab: WorkspaceTab) => {
     const current = show !== 'active' && workspace.active === tab.id
     const dirty = tab.panes.some(pane => pane.content.kind === 'file' && documents[pane.content.path]?.dirty)
@@ -117,14 +117,14 @@ function Tabs({ prompt, show, setShow }: { prompt: (action: PromptAction) => voi
     <IconButton label="New Tab" onClick={() => { resumeWorkspace(); newTab() }} disabled={workspace.tabs.length >= 100}><Plus size={17} /></IconButton>
     <span className="flex-1" />
     {show !== 'active' && <details className="anchored-menu tab-menu" onToggle={event => { if (event.currentTarget.open) attempt(api.request('windowChoices', null).then(setWindows)) }}>
-      <summary aria-label="ワークスペースタブの操作" title="ワークスペースタブの操作"><Ellipsis size={17} /></summary>
+      <summary aria-label={msg('ワークスペースタブの操作')} title={msg('ワークスペースタブの操作')}><Ellipsis size={17} /></summary>
       <div className="inline-menu">
-        <Button onClick={event => action(event, () => chooseName(tab))}>タブ名を変更</Button>
-        <Button onClick={event => action(event, () => copyTab(tab.id))}>タブを複製</Button>
-        <Button onClick={event => action(event, () => pinTab(tab.id))}>{tab.pinned ? 'ピン留めを外す' : 'ピン留め'}</Button>
-        <Button onClick={event => action(event, () => attempt(moveWindow(tab.id, null)))}>独立ウィンドウに分離</Button>
+        <Button onClick={event => action(event, () => chooseName(tab))}>{msg('タブ名を変更')}</Button>
+        <Button onClick={event => action(event, () => copyTab(tab.id))}>{msg('タブを複製')}</Button>
+        <Button onClick={event => action(event, () => pinTab(tab.id))}>{tab.pinned ? msg('ピン留めを外す') : msg('ピン留め')}</Button>
+        <Button onClick={event => action(event, () => attempt(moveWindow(tab.id, null)))}>{msg('独立ウィンドウに分離')}</Button>
         {windows.map(window => <Button key={window.id} onClick={event =>
-          action(event, () => attempt(moveWindow(tab.id, window.id)))}>{window.label} に移動</Button>)}
+          action(event, () => attempt(moveWindow(tab.id, window.id)))}>{msg('{0} に移動', window.label)}</Button>)}
       </div>
     </details>}
   </div>
@@ -149,6 +149,7 @@ function App() {
   const [error, setError] = useState('')
   const [show, setShow] = useState<'closed' | 'active' | 'inactive'>('closed')
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  useEffect(() => { document.documentElement.lang = model?.settings.language ?? 'ja' }, [model?.settings.language])
   const colors = useMemo(() => appearance(model?.settings ?? defaultSettings, systemDark), [model?.settings, systemDark])
   useEffect(() => {
     const patch = (value: Partial<NonNullable<ReturnType<typeof live>['model']>>) => useApp.setState(state =>

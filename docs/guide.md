@@ -1,5 +1,7 @@
 # egomemo 詳しい使い方と開発ガイド
 
+[English guide](guide.en.md) · [README](../README.md)
+
 Apple Silicon Mac 向けのローカルメモアプリです。Markdown を普通の UTF-8 ファイルとして保存し、ワークスペースタブにメモ、資料、ターミナルを並べて使えます。ファイルの選択、編集、検索、閲覧、書き出しはオフラインで動作します。
 
 ## インストール（Apple Silicon Mac）
@@ -8,7 +10,7 @@ Apple Silicon Mac 向けのローカルメモアプリです。Markdown を普�
 2. DMGを開き、`egomemo.app` を **Applications** にドラッグします。
 3. Applicationsからegomemoを開きます。普段使うときにターミナルやNode.jsは不要です。
 
-配布するDMGはAppleの公証を受けていません。macOSが初回の起動を止めた場合は、公式のReleasesから入手したものか確認し、[Appleの案内](https://support.apple.com/ja-jp/102445)を参照してください。不安があれば無理に開かず、以下の手順でソースからビルドできます。
+配布するDMGはAppleの公証を受けていません。macOSが初回の起動を止めた場合は、公式のReleasesから入手したものか確認し、[Apple公式手順](https://support.apple.com/ja-jp/102445)に沿って、警告を閉じてから **システム設定 → プライバシーとセキュリティ → このまま開く** を選び、確認画面で開いてください。不安があれば無理に開かず、以下の手順でソースからビルドできます。
 
 ## ソースからビルド・開発
 

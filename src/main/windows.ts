@@ -1,3 +1,4 @@
+import { translate } from '../shared/localization'
 import { app, BrowserWindow, Menu, dialog, screen, type Rectangle } from 'electron'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -198,8 +199,9 @@ export class Windows {
     win.webContents.on('will-attach-webview', event => event.preventDefault())
     win.webContents.on('context-menu', (_event, info) => {
       if (!info.isEditable || /^xterm/.test(info.frame?.name ?? '')) return
-      Menu.buildFromTemplate([{ role: 'cut', label: '切り取り' }, { role: 'copy', label: 'コピー' },
-        { role: 'paste', label: '貼り付け' }, { role: 'selectAll', label: 'すべて選択' }]).popup({ window: win })
+      const local = (key: Parameters<typeof translate>[1]) => translate(this.services.settings().language, key)
+      Menu.buildFromTemplate([{ role: 'cut', label: local('切り取り') }, { role: 'copy', label: local('コピー') },
+        { role: 'paste', label: local('貼り付け') }, { role: 'selectAll', label: local('すべて選択') }]).popup({ window: win })
     })
     win.on('ready-to-show', () => {
       if (record?.maximized) win.maximize()
@@ -308,10 +310,11 @@ export class Windows {
   ack(context: WindowContext, id: string) { if (context.closeAck?.id === id) context.closeAck.finish() }
   private async confirm(context: WindowContext, clean: boolean, terminals: boolean) {
     if (clean && !terminals) return true
-    const detail = [!clean && '保存できない編集は復旧データに保持します。', terminals && '開いているターミナルを終了します。']
+    const local = (key: Parameters<typeof translate>[1]) => translate(this.services.settings().language, key)
+    const detail = [!clean && local('保存できない編集は復旧データに保持します。'), terminals && local('開いているターミナルを終了します。')]
       .filter(Boolean).join('\\n')
-    const result = await dialog.showMessageBox(context.win, { type: 'warning', message: 'ウィンドウを閉じますか？',
-      detail, buttons: ['キャンセル', '閉じる'], defaultId: 0, cancelId: 0 })
+    const result = await dialog.showMessageBox(context.win, { type: 'warning', message: local('ウィンドウを閉じますか？'),
+      detail, buttons: [local('キャンセル'), local('閉じる')], defaultId: 0, cancelId: 0 })
     return result.response === 1
   }
   private async close(context: WindowContext) {

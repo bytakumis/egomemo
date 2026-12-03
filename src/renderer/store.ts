@@ -1,3 +1,4 @@
+import { type Message, translate, translateKnown } from '../shared/localization'
 import { create } from 'zustand'
 import { api } from './api'
 import type { Passage } from '../shared/note-links'
@@ -26,6 +27,8 @@ export const useApp = create<AppState>(() => ({
   settingsOpen: false, trashOpen: false, draftsOpen: false, find: null, passage: null,
 }))
 export const live = useApp.getState
+export const language = () => live().model?.settings.language ?? 'ja'
+export const msg = (key: Message, ...values: (number | string)[]) => translate(language(), key, ...values)
 export const model = () => live().model!
 export const activeTab = (workspace = model().workspace) => workspace.tabs.find(tab => tab.id === workspace.active)!
 export const activePane = (tab = activeTab()) => tab.panes.find(pane => pane.id === tab.active)!
@@ -38,12 +41,12 @@ export const ui = {
 }
 export function toast(message: string, path?: string) {
   const id = crypto.randomUUID()
-  set(state => ({ toasts: [...state.toasts.slice(-3), { id, message, path }] }))
+  set(state => ({ toasts: [...state.toasts.slice(-3), { id, message: translateKnown(language(), message), path }] }))
   setTimeout(() => dismiss(id), 6500)
 }
 export function dismiss(id: string) { set(state => ({ toasts: state.toasts.filter(toast => toast.id !== id) })) }
 export function failure(error: unknown) {
-  toast(error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': Error: /, '') : '操作に失敗しました')
+  toast(error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': Error: /, '') : msg('操作に失敗しました'))
 }
 export function attempt(job: Promise<unknown>) { void job.catch(failure) }
 
@@ -118,7 +121,7 @@ export function edit(path: string, content: string, base: number) {
             if (waiting) waiting.base = result.document.revision
           } else {
             set({ draftsOpen: true })
-            toast('別ウィンドウの編集が先に保存されました。編集中の内容を復旧に保持しました')
+            toast(msg('別ウィンドウの編集が先に保存されました。編集中の内容を復旧に保持しました'))
           }
           accept(result.document)
         } catch (error) {
@@ -265,7 +268,7 @@ export async function openPath(path: string, destination: Destination = 'current
 }
 export async function openPassage(path: string, target: Passage) {
   if (await openPath(path, 'tab', 'preview')) set({ passage: { pane: activePane().id, path, target } })
-  else toast('新しいタブを開けません')
+  else toast(msg('新しいタブを開けません'))
 }
 export function clearPassage(request: NonNullable<AppState['passage']>) {
   if (live().passage === request) set({ passage: null })

@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, ClipboardPaste, Ellipsis, FilePlus2, Files, 
 import { basename, fileType, parent, under, type Entry, type FileDescriptor } from '../shared/model'
 import type { BatchResult } from '../shared/ipc'
 import { api } from './api'
-import { activeTab, attempt, chooseFolder, directoryForSelection, exportFiles, importItems,
+import { msg, activeTab, attempt, chooseFolder, directoryForSelection, exportFiles, importItems,
   mutate, newNote, openPath, select, selectionDirectories, settleEdits, terminal, toast, ui, useApp } from './store'
 import { NoteTemplatesDialog } from './note-tools'
 import { Button, FileIcon, IconButton, Prompt, usePopoverDismissal } from './ui'
@@ -41,7 +41,7 @@ function Tree({ directory, depth, onPress, onContext, bulk, onTrash, moving }: T
     try {
       const item = JSON.parse(event.dataTransfer.getData(dragType)) as FileDescriptor
       if (!item.path || typeof item.directory !== 'boolean') return
-      attempt(api.request('move', { path: item.path, directory: item.directory, directoryTo }).then(() => toast('移動しました')))
+      attempt(api.request('move', { path: item.path, directory: item.directory, directoryTo }).then(() => toast(msg('移動しました'))))
     } catch { /* Ignore unrelated drag data. */ }
   }
   return <div role="group" onDragOver={event => { if (depth === 0 && dragHas(event)) event.preventDefault() }}
@@ -167,16 +167,16 @@ export function Explorer() {
       const path = await api.request('createDir', { directory: item.path, name: value })
       selectionDirectories.add(path)
       chooseFolder(path)
-      toast('フォルダを作成しました')
+      toast(msg('フォルダを作成しました'))
     } else if (type === 'rename') {
       const path = await api.request('rename', { ...item, name: value })
       select(path)
-      toast('名前を変更しました')
+      toast(msg('名前を変更しました'))
     } else {
       const directoryTo = value === '.' || value === '/' ? root : value.startsWith('/') ? value : root + '/' + value.replace(/\/$/, '')
       const path = await api.request('move', { ...item, directoryTo })
       select(path)
-      toast('移動しました')
+      toast(msg('移動しました'))
     }
   }
   function menuAction(label: string, action: () => void, danger = false, disabled = false) {
@@ -210,7 +210,7 @@ export function Explorer() {
           <Button onClick={event => {
             event.currentTarget.closest('details')!.open = false
             attempt(exportFiles([], root))
-          }}>メモ全体を書き出す</Button>
+          }}>{msg('メモ全体を書き出す')}</Button>
         </div>
       </details>
     </header>
@@ -226,7 +226,7 @@ export function Explorer() {
         <button type="button" className="root-select" title="Select the top-level Notes folder" aria-pressed={!data.workspace.explorer.selected || data.workspace.explorer.selected === root}
           onClick={() => { setBulk(null); anchor.current = null; select(root) }}><FolderOpen size={15} /><strong>Notes</strong></button>
         {copy && <IconButton label="Paste into Notes" onClick={() =>
-          attempt(api.request('duplicate', { ...copy, directoryTo: root }).then(() => toast('コピーしました')))}><ClipboardPaste size={14} /></IconButton>}
+          attempt(api.request('duplicate', { ...copy, directoryTo: root }).then(() => toast(msg('コピーしました'))))}><ClipboardPaste size={14} /></IconButton>}
       </div>
       <div role="tree" aria-label="Notes and files" aria-multiselectable="true">
         <Tree directory={root} depth={0} onPress={press} onContext={context} bulk={bulk} moving={moving} onTrash={item => attempt(trashFiles([item]))} />
@@ -247,35 +247,35 @@ export function Explorer() {
     </footer>
     {menu && <div ref={menuRef} role="menu" className="context-menu" style={{ left: menu.x, top: menu.y }}>
       {menu.item.directory ? <>
-        {menuAction('このフォルダにメモを作成', () => attempt(newNote(menu.item.path)))}
-        {menuAction('サブフォルダを作成', () => setForm({ type: 'folder', item: menu.item }))}
+        {menuAction(msg('このフォルダにメモを作成'), () => attempt(newNote(menu.item.path)))}
+        {menuAction(msg('サブフォルダを作成'), () => setForm({ type: 'folder', item: menu.item }))}
       </> : <>
-        {menuAction('現在のペインで開く', () => attempt(openPath(menu.item.path)))}
-        {menuAction('新規ペインで開く', () => attempt(openInPane(menu.item.path)))}
-        {menuAction('新規タブで開く', () => attempt(openPath(menu.item.path, 'tab')))}
-        {menuAction('新規ウィンドウで開く', () => attempt(api.request('newWindow', { file: menu.item.path })))}
+        {menuAction(msg('現在のペインで開く'), () => attempt(openPath(menu.item.path)))}
+        {menuAction(msg('新規ペインで開く'), () => attempt(openInPane(menu.item.path)))}
+        {menuAction(msg('新規タブで開く'), () => attempt(openPath(menu.item.path, 'tab')))}
+        {menuAction(msg('新規ウィンドウで開く'), () => attempt(api.request('newWindow', { file: menu.item.path })))}
       </>}
       <hr />
-      {menuAction('名前を変更', () => setForm({ type: 'rename', item: menu.item }))}
-      {menuAction('複製', () => attempt(api.request('duplicate', { ...menu.item, directoryTo: null }).then(path => { select(path); toast('複製しました') })))}
-      {menuAction('移動', () => setForm({ type: 'move', item: menu.item }))}
-      {menuAction('コピー', () => setCopy(menu.item))}
-      {copy && menu.item.directory && menuAction('貼り付け', () => attempt(api.request('duplicate', { ...copy, directoryTo: menu.item.path }).then(() => toast('コピーしました'))))}
-      {menuAction('ファイルパスをコピー', () => attempt(api.request('copy', { text: menu.item.path })))}
-      {menuAction('Finderで表示', () => attempt(api.request('showFile', { path: menu.item.path })))}
+      {menuAction(msg('名前を変更'), () => setForm({ type: 'rename', item: menu.item }))}
+      {menuAction(msg('複製'), () => attempt(api.request('duplicate', { ...menu.item, directoryTo: null }).then(path => { select(path); toast(msg('複製しました')) })))}
+      {menuAction(msg('移動'), () => setForm({ type: 'move', item: menu.item }))}
+      {menuAction(msg('コピー'), () => setCopy(menu.item))}
+      {copy && menu.item.directory && menuAction(msg('貼り付け'), () => attempt(api.request('duplicate', { ...copy, directoryTo: menu.item.path }).then(() => toast(msg('コピーしました')))))}
+      {menuAction(msg('ファイルパスをコピー'), () => attempt(api.request('copy', { text: menu.item.path })))}
+      {menuAction(msg('Finderで表示'), () => attempt(api.request('showFile', { path: menu.item.path })))}
       <hr />
-      {menuAction(markerEntries.find(item => item.path === menu.item.path)?.favorite ? 'お気に入りから外す' : 'お気に入りに追加',
+      {menuAction(markerEntries.find(item => item.path === menu.item.path)?.favorite ? msg('お気に入りから外す') : msg('お気に入りに追加'),
         () => attempt(api.request('marker', { path: menu.item.path, kind: 'favorite' })))}
-      {menuAction(markerEntries.find(item => item.path === menu.item.path)?.pinned ? 'ピン留めを外す' : 'ピン留め',
+      {menuAction(markerEntries.find(item => item.path === menu.item.path)?.pinned ? msg('ピン留めを外す') : msg('ピン留め'),
         () => attempt(api.request('marker', { path: menu.item.path, kind: 'pinned' })))}
-      {(menu.item.directory || fileType(menu.item.path) === 'markdown') && menuAction('Markdownとして書き出し',
+      {(menu.item.directory || fileType(menu.item.path) === 'markdown') && menuAction(msg('Markdownとして書き出し'),
         () => attempt(menu.item.directory ? exportFiles([], menu.item.path) : exportFiles([menu.item.path])))}
-      {menuAction('削除', () => attempt(api.request('remove', menu.item).then(ok => { if (ok) toast('削除しました') })), true)}
+      {menuAction(msg('削除'), () => attempt(api.request('remove', menu.item).then(ok => { if (ok) toast(msg('削除しました')) })), true)}
     </div>}
-    {form && <Prompt label={form.type === 'folder' ? '新しいフォルダ名' : form.type === 'move' ? '移動先のフォルダ（相対パス）' : '新しい名前'}
+    {form && <Prompt label={form.type === 'folder' ? msg('新しいフォルダ名') : form.type === 'move' ? msg('移動先のフォルダ（相対パス）') : msg('新しい名前')}
       value={form.type === 'rename' ? basename(form.item.path) : form.type === 'move' ? root && parent(form.item.path) !== root ? parent(form.item.path).slice(root.length + 1) : '.' : ''}
       submit={value => attempt(doForm(value))} close={() => setForm(null)} />}
-    {limitOpen && <Prompt label={activeTab().panes.length + 'ペインを使用中です。新規タブで開く'} value={basename(limitOpen)}
+    {limitOpen && <Prompt label={msg('{0}ペインを使用中です。新規タブで開く', activeTab().panes.length)} value={basename(limitOpen)}
       submit={() => attempt(openPath(limitOpen, 'tab'))} close={() => setLimitOpen(null)} />}
   </aside>
 }

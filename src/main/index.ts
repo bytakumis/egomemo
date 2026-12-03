@@ -8,7 +8,8 @@ import { z } from 'zod'
 import { input, nativeInput, type BatchResult, type Method, type NativeMethod, type NativeParams, type Output, type Params } from '../shared/ipc'
 import { defaultSettings, fileType, isText, pathString, replacePrefix, settingsSchema, under,
   type FileDescriptor, type Marker, type Settings, type TrashItem } from '../shared/model'
-import { welcomeFile, welcomeNote } from '../shared/welcome'
+import { type Message, translate, translateKnown } from '../shared/localization'
+import { welcomes } from '../shared/welcome'
 import { absolute, externalLink, filename, localReference, protectedUnder } from './guard'
 import { reportPolicy } from './report-html'
 import { FsWorker } from './fs-client'
@@ -51,6 +52,8 @@ async function start() {
   const savedProfile = profileParsed.success ? profileParsed.data : { lastExport: null }
   const savedSettings = settingsSchema.strip().safeParse(await files.load('settings.json', defaultSettings))
   let settings: Settings = savedSettings.success ? savedSettings.data : defaultSettings
+  const local = (key: Message, ...values: (string | number)[]) => translate(settings.language, key, ...values)
+  const localError = (error: unknown) => translateKnown(settings.language, publicMessage(error))
   const savedMarkers = markerSchema.safeParse(await files.load('favorites.json', []))
   let markers: Marker[] = savedMarkers.success ? savedMarkers.data : []
   const savedRecent = z.array(pathString).max(100).safeParse(await files.load('recent-files.json', []))
@@ -72,7 +75,7 @@ async function start() {
 
   const documents = new Documents(fs, files, () => settings,
     doc => windows.broadcast('document', doc, context => windows.allowed(context, doc.path, false)),
-    message => windows.broadcast('message', message))
+    message => windows.broadcast('message', translateKnown(settings.language, message)))
   const terminals = new Terminals((owner, chunk) => {
     const context = windows.senderOwner(owner)
     if (context) windows.post(context, 'terminalData', chunk)
@@ -88,7 +91,8 @@ async function start() {
       const fresh = !hasSession && !trashed.length && !documents.recovery().length
         && (await fs.call('list', managedRoot)).length === 0
       if (fresh) {
-        const path = await fs.call('createNote', join(managedRoot, filename(welcomeFile)), welcomeNote)
+        const [title, content] = welcomes[settings.language]
+        const path = await fs.call('createNote', join(managedRoot, filename(title)), content)
         await files.write(marker, true)
         return path
       }
@@ -175,10 +179,16 @@ async function start() {
   }
   function register<K extends Method>(key: K, handler: Handler<K>) {
     ipcMain.handle('egomemo:' + key, async (event, payload: unknown) => {
-      const context = sender(event)
-      const args = input[key].safeParse(payload)
-      if (!args.success) throw new Error('操作の引数が無効です')
-      return handler(context, args.data as Params<K>)
+      try {
+        const context = sender(event)
+        const args = input[key].safeParse(payload)
+        if (!args.success) throw new Error('操作の引数が無効です')
+        return await handler(context, args.data as Params<K>)
+      } catch (error) {
+        const message = localError(error)
+        if (error instanceof Error && error.message === message) throw error
+        throw new Error(message, { cause: error })
+      }
     })
   }
   function native<K extends NativeMethod>(key: K, handler: (context: WindowContext, args: NativeParams<K>) => void | Promise<void>) {
@@ -190,13 +200,13 @@ async function start() {
       const drop = key === 'dropFiles' || key === 'dropImages'
       if (!args.success || (!drop && !context.win.isFocused())) return
       try { await handler(context, args.data as NativeParams<K>) }
-      catch (error) { windows.post(context, 'message', publicMessage(error)) }
+      catch (error) { windows.post(context, 'message', localError(error)) }
     })
   }
   function noteActivity(path: string) {
     if (recent[0] === path) return
     recent = [path, ...recent.filter(item => item !== path)].slice(0, 100)
-    void files.write('recent-files.json', recent).catch(() => windows.broadcast('message', '最近開いたファイルを保存できませんでした'))
+    void files.write('recent-files.json', recent).catch(() => windows.broadcast('message', local('最近開いたファイルを保存できませんでした')))
     for (const context of windows.all()) windows.post(context, 'recent', windows.info(context).recent)
   }
   let changeTimer: ReturnType<typeof setTimeout> | undefined
@@ -216,7 +226,7 @@ async function start() {
       recent = recent.map(path => replacePrefix(path, from, to))
     } else recent = recent.filter(path => !under(from, path))
     void Promise.all([files.write('favorites.json', markers), files.write('recent-files.json', recent)]).catch(() =>
-      windows.broadcast('message', 'ファイルの履歴を保存できませんでした'))
+      windows.broadcast('message', local('ファイルの履歴を保存できませんでした')))
     for (const window of windows.all()) {
       windows.post(window, 'marker', windows.info(window).markers)
       windows.post(window, 'recent', windows.info(window).recent)
@@ -254,11 +264,11 @@ async function start() {
   }
   async function confirm(context: WindowContext, message: string, detail: string, action: string) {
     const result = await dialog.showMessageBox(context.win, { type: 'warning', message, detail,
-      buttons: ['キャンセル', action], defaultId: 0, cancelId: 0, noLink: true })
+      buttons: [local('キャンセル'), action], defaultId: 0, cancelId: 0, noLink: true })
     return result.response === 1
   }
   async function saveDraftAs(context: WindowContext, original: string, content: string) {
-    const target = await chooseExportFile(context, '編集中の内容を別ファイルに保存',
+    const target = await chooseExportFile(context, local('編集中の内容を別ファイルに保存'),
       basename(original, extname(original)) + ' copy' + extname(original))
     if (!target) return null
     const path = await fs.call('writeBinary', join(target.directory, target.name), Uint8Array.from(Buffer.from(content)))
@@ -393,8 +403,8 @@ async function start() {
   register('remove', (context, item) => serializeTrash(async () => {
     const path = accessItem(context, item, true)
     const useTrash = settings.useTrash
-    if ((!useTrash || settings.confirmDelete) && !await confirm(context, useTrash ? 'ゴミ箱へ移動しますか？' : '1 件を完全に削除しますか？',
-      basename(path), useTrash ? 'ゴミ箱へ移動' : '完全に削除')) return false
+    if ((!useTrash || settings.confirmDelete) && !await confirm(context, useTrash ? local('ゴミ箱へ移動しますか？') : local('1 件を完全に削除しますか？'),
+      basename(path), useTrash ? local('ゴミ箱へ移動') : local('完全に削除'))) return false
     return discard(path, item.directory, useTrash)
   }))
   register('moveToTrash', (context, { items }) => serializeTrash(async () => {
@@ -402,7 +412,7 @@ async function start() {
     const selected: FileDescriptor[] = []
     for (const item of new Map(items.map(item => [item.path, item])).values()) {
       try { selected.push({ ...item, path: accessItem(context, item, true) }) }
-      catch (error) { result.failed.push({ key: item.path, message: publicMessage(error) }) }
+      catch (error) { result.failed.push({ key: item.path, message: localError(error) }) }
     }
     const folders = new Set(selected.filter(item => item.directory).map(item => item.path))
     const covered = (path: string) => {
@@ -416,7 +426,7 @@ async function start() {
       try {
         await discard(item.path, item.directory, true)
         result.completed.push(item.path)
-      } catch (error) { result.failed.push({ key: item.path, message: publicMessage(error) }) }
+      } catch (error) { result.failed.push({ key: item.path, message: localError(error) }) }
     }
     return result
   }))
@@ -438,12 +448,12 @@ async function start() {
     const available = new Map(currentTrash(context).map(item => [item.id, item]))
     const entries = [...new Set(ids ?? available.keys())].flatMap(id => {
       const entry = available.get(id)
-      if (!entry) result.failed.push({ key: id, message: 'ゴミ箱の項目が見つかりません' })
+      if (!entry) result.failed.push({ key: id, message: local('ゴミ箱の項目が見つかりません') })
       return entry ? [entry] : []
     })
     if (!entries.length) return result
     if (action === 'purge') {
-      if (!await confirm(context, `${entries.length} 件を完全に削除しますか？`, 'この操作は元に戻せません。', '完全に削除')) {
+      if (!await confirm(context, local('{0} 件を完全に削除しますか？', entries.length), local('この操作は元に戻せません。'), local('完全に削除'))) {
         return { ...result, canceled: true }
       }
     } else {
@@ -456,8 +466,8 @@ async function start() {
         else await purgeTrashed(entry)
         result.completed.push(entry.id)
       } catch (error) {
-        const message = action === 'restore' && existsCode(error) === 'EEXIST' ? '復元先に同名の項目があります。'
-          : action === 'restore' && existsCode(error) === 'ENOENT' ? '元のフォルダまたはゴミ箱の項目が見つかりません。' : publicMessage(error)
+        const message = action === 'restore' && existsCode(error) === 'EEXIST' ? local('復元先に同名の項目があります。')
+          : action === 'restore' && existsCode(error) === 'ENOENT' ? local('元のフォルダまたはゴミ箱の項目が見つかりません。') : localError(error)
         result.failed.push({ key: entry.id, message })
       }
     }
@@ -557,15 +567,15 @@ async function start() {
   }
   register('addImage', async (context, { path }) => {
     const root = assetRoot(context, path)
-    const [source] = await choose(context, { title: 'メモに添付する画像を選択', properties: ['openFile'],
-      filters: [{ name: '画像', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'] }] })
+    const [source] = await choose(context, { title: local('メモに添付する画像を選択'), properties: ['openFile'],
+      filters: [{ name: local('画像'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'] }] })
     if (!source) return null
     const actual = await fs.call('canonical', source, false)
     if (!outsideProfile(actual)) throw new Error('この画像は使用できません')
     return fs.call('asset', path, root, null, actual)
   })
   register('chooseExport', async (context, { clear }) => {
-    const path = clear ? null : await selectedDirectory(context, 'Markdownの書き出し先を選択')
+    const path = clear ? null : await selectedDirectory(context, local('Markdownの書き出し先を選択'))
     if (!path && !clear) return null
     settings = { ...settings, exportDirectory: path }
     if (clear) { savedProfile.lastExport = null; await files.write('folders.json', savedProfile) }
@@ -586,11 +596,11 @@ async function start() {
     let directory = settings.exportDirectory ?? savedProfile.lastExport
     let explicitName: string | null = null
     if (saveAs && candidates.length === 1) {
-      const target = await chooseExportFile(context, 'Markdownを別名で書き出す', basename(candidates[0], extname(candidates[0])) + '.md')
+      const target = await chooseExportFile(context, local('Markdownを別名で書き出す'), basename(candidates[0], extname(candidates[0])) + '.md')
       if (!target) return null
       directory = target.directory
       explicitName = /\.md$/i.test(target.name) ? target.name : target.name + '.md'
-    } else if (!directory || saveAs) directory = await selectedDirectory(context, 'Markdownの書き出し先を選択')
+    } else if (!directory || saveAs) directory = await selectedDirectory(context, local('Markdownの書き出し先を選択'))
     if (!directory) return null
     if (!outsideProfile(directory)) throw new Error('アプリの管理フォルダは使用できません')
     const snapshots = []
@@ -624,7 +634,7 @@ async function start() {
   register('exportDiagram', async (context, { name, format, data }) => {
     if (!data.byteLength || data.byteLength > 24 * 1024 * 1024) throw new Error('書き出す図が大きすぎます')
     const andExtension = filename(name.replace(/\.(svg|png)$/i, '') + '.' + format)
-    const answer = await dialog.showSaveDialog(context.win, { title: '図を書き出す', defaultPath: andExtension })
+    const answer = await dialog.showSaveDialog(context.win, { title: local('図を書き出す'), defaultPath: andExtension })
     if (answer.canceled || !answer.filePath) return null
     const directory = await fs.call('canonical', dirname(answer.filePath), true)
     if (!outsideProfile(directory)) throw new Error('アプリの管理フォルダは使用できません')
@@ -635,8 +645,10 @@ async function start() {
   })
   register('settings', async (_context, next) => {
     if (next.exportDirectory !== settings.exportDirectory) throw new Error('書き出し先はネイティブダイアログで選択してください')
+    await files.write('settings.json', next)
+    const languageChanged = settings.language !== next.language
     settings = next
-    await files.write('settings.json', settings)
+    if (languageChanged) refreshApplicationMenu()
     windows.broadcast('settings', settings)
     return settings
   })
@@ -662,16 +674,16 @@ async function start() {
   register('openDefault', async (context, { path }) => {
     context.scope.file(path)
     await fs.call('stamp', path)
-    if (!await confirm(context, '標準のアプリで開きますか？', basename(path), '開く')) return
+    if (!await confirm(context, local('標準のアプリで開きますか？'), basename(path), local('開く'))) return
     const error = await shell.openPath(path)
     if (error) throw new Error(error)
   })
   register('external', async (context, { url }) => {
     const safe = externalLink(url)
-    if (await confirm(context, '外部ブラウザでリンクを開きますか？', safe, '開く')) await shell.openExternal(safe)
+    if (await confirm(context, local('外部ブラウザでリンクを開きますか？'), safe, local('開く'))) await shell.openExternal(safe)
   })
   register('chooseTerminal', async context => {
-    const path = await selectedDirectory(context, 'ターミナルの作業ディレクトリを選択')
+    const path = await selectedDirectory(context, local('ターミナルの作業ディレクトリを選択'))
     if (path) context.scope.terminalDirectories.add(path)
     return path
   })
@@ -681,8 +693,8 @@ async function start() {
   })
   register('terminalResize', (context, args) => terminals.resize(context.id, args))
   register('terminalClose', async (context, { id }) => {
-    if (terminals.owned(context.id, id)?.pty && !await confirm(context, 'ターミナルを終了しますか？',
-      'このセッションのシェルと実行中の処理を終了します。', '終了')) return false
+    if (terminals.owned(context.id, id)?.pty && !await confirm(context, local('ターミナルを終了しますか？'),
+      local('このセッションのシェルと実行中の処理を終了します。'), local('終了'))) return false
     terminals.close(context.id, id)
     return true
   })
@@ -713,14 +725,17 @@ async function start() {
   })
   native('terminalInput', (context, { id, data }) => terminals.write(context.id, id, data))
 
-  Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(process.platform === 'darwin' ? [{ label: 'egomemo', submenu: [{ role: 'about' as const, label: 'egomemoについて' },
-      { type: 'separator' as const }, { role: 'quit' as const, label: 'egomemoを終了' }] }] : []),
-    { label: '編集', submenu: [{ role: 'undo', label: '取り消す' }, { role: 'redo', label: 'やり直す' },
-      { type: 'separator' }, { role: 'cut', label: '切り取り' }, { role: 'copy', label: 'コピー' },
-      { role: 'paste', label: '貼り付け' }, { role: 'selectAll', label: 'すべて選択' }] },
-    { label: 'ウィンドウ', submenu: [{ role: 'minimize', label: 'しまう' }, { role: 'togglefullscreen', label: 'フルスクリーン' }] },
-  ]))
+  function refreshApplicationMenu() {
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      ...(process.platform === 'darwin' ? [{ label: 'egomemo', submenu: [{ role: 'about' as const, label: local('egomemoについて') },
+        { type: 'separator' as const }, { role: 'quit' as const, label: local('egomemoを終了') }] }] : []),
+      { label: local('編集'), submenu: [{ role: 'undo', label: local('取り消す') }, { role: 'redo', label: local('やり直す') },
+        { type: 'separator' }, { role: 'cut', label: local('切り取り') }, { role: 'copy', label: local('コピー') },
+        { role: 'paste', label: local('貼り付け') }, { role: 'selectAll', label: local('すべて選択') }] },
+      { label: local('ウィンドウ'), submenu: [{ role: 'minimize', label: local('しまう') }, { role: 'togglefullscreen', label: local('フルスクリーン') }] },
+    ]))
+  }
+  refreshApplicationMenu()
   await windows.restore()
   const timer = setInterval(() => { void documents.poll() }, 850)
   timer.unref()
@@ -737,7 +752,7 @@ async function start() {
         fs.abort()
         app.quit()
       }
-    }).catch(() => { waiting = false; windows.broadcast('message', 'セッションを保存できなかったため終了を取り消しました') })
+    }).catch(() => { waiting = false; windows.broadcast('message', local('セッションを保存できなかったため終了を取り消しました')) })
   })
   app.on('activate', () => windows.activate())
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
@@ -751,7 +766,7 @@ async function start() {
         context.pendingImport.files.push(...result.files)
         context.pendingImport.errors.push(...result.errors)
       }
-    } catch (error) { windows.post(context, 'message', publicMessage(error)) }
+    } catch (error) { windows.post(context, 'message', localError(error)) }
   }
 }
 

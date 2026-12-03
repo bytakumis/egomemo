@@ -12,6 +12,8 @@ export const welcomeNote = `# はじめての egomemo
 3. **となりに並べる。** 上の **Split Right** で画面を2つに分けられます。右に見たいファイルをドロップしてみよう。
 
 迷ったら、右上の歯車 → **使い方**。
+
+To use egomemo in English: click **Settings** (⚙) → **言語** → **English** → **保存**.
 このお手本がいらなくなったら、消しても大丈夫です。
 
 ---
@@ -28,3 +30,40 @@ export const guide = [
   ['メモを持ち出す', 'Export .md を押すと、メモを別の場所にファイルとして保存できます。同じメモをほかのアプリで読みたいときに使えます。'],
   ['ボタンや近道を探す', '右上の ⌘ マークを押すと、できることとキーボードの近道を探せます。名前でメモを探すなら ⌘P。色や文字の大きさは設定から変えられます。'],
 ] as const
+
+const englishWelcome = `# Welcome to egomemo
+
+This is a notebook that saves as you write.
+This note is yours to edit. Try adding one line about your day below.
+
+## Three things to try
+
+1. **Write.** Choose **New Note** in the sidebar, or press ⌘N.
+2. **Read.** Click the eye icon to preview what you wrote. Click again to edit.
+3. **Work side by side.** Click **Split Right**, then drop a file into the new pane to read it next to your note.
+
+For help, click the gear in the top right → **How to Use**.
+You can delete this sample whenever you like.
+
+---
+
+Today's note:
+`
+
+export const welcomes = {
+  ja: [welcomeFile, welcomeNote],
+  en: ['Welcome to egomemo.md', englishWelcome],
+} as const
+
+export const guides = {
+  ja: guide,
+  en: [
+    ['Write a note', 'Choose New Note on the left, or press ⌘N. Start typing in the blank note. egomemo normally saves after you pause. You can also press ⌘S to save right away.'],
+    ['Add headings and diagrams', 'Use the eye icon to switch between editing and reading. In the editor, you can make text bold or add lists. In Markdown, type # followed by a space at the start of a line to make a heading. Use the branching icon to insert a Mermaid diagram block.'],
+    ['Open a reference beside your note', 'Click Split Right or Split Down, then drop a PDF, image, or HTML file into the new pane. egomemo imports a copy and does not change your original file.'],
+    ['Organize your notes', 'Keep notes in folders in Explorer, or pin the ones you use most. New from Template lets you start with a ready-made layout. If you delete a note by mistake, you can restore it while it is still in Trash.'],
+    ['Link to a passage in another note', 'Select the text you want to jump to, then click Copy Note Link. In another note, select the text you want to turn into a link and press ⌘V. In preview mode, click the link to jump to the highlighted passage.'],
+    ['Export your notes', 'Click Export .md to save a Markdown copy somewhere you choose and read it in other apps.'],
+    ['Find commands and keyboard shortcuts', 'Click the ⌘ icon at the top right to look up commands and their keyboard shortcuts. Press ⌘P to find a note by name. Change colors and text size in Settings.'],
+  ],
+} as const

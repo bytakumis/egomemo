@@ -4,7 +4,7 @@ import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { ChevronLeft, ChevronRight, Columns2, File, Minus, Plus, RotateCw, Search, Shrink } from 'lucide-react'
 import type { Pane } from '../../shared/model'
 import { api } from '../api'
-import { view } from '../store'
+import { msg, view } from '../store'
 import { findEvent, useScroll } from '../scroll'
 import { Button, IconButton, Unavailable } from '../ui'
 
@@ -33,7 +33,7 @@ function CanvasPage({ page, scale, rotation, search = '' }: { page: PDFPageProxy
     return () => { active = false; task.cancel(); layer.cancel() }
   }, [page, scale, rotation, search])
   return <div className="pdf-page" style={{ width: viewport.width, height: viewport.height, '--total-scale-factor': viewport.scale } as React.CSSProperties}>
-    <canvas ref={canvas} aria-label={'PDF ページ ' + page.pageNumber} />
+    <canvas ref={canvas} aria-label={msg('PDF ページ {0}', page.pageNumber)} />
     <div ref={text} className="textLayer" />
     {error && <div className="viewer-error">{error}</div>}
   </div>
@@ -125,36 +125,36 @@ export default function PdfViewer({ path, pane }: { path: string; pane: Pane }) 
   const firstThumb = Math.max(1, number - 8)
   return <div className="media-column">
     <div className="viewer-tools">
-      <IconButton label="サムネイル" aria-pressed={thumbnails} disabled={!pdf} onClick={() => view(pane.id, { thumbnails: !thumbnails })}><Columns2 size={14} /></IconButton>
-      <IconButton label="前のページ" disabled={number < 2} onClick={() => setNumber(number - 1)}><ChevronLeft size={15} /></IconButton>
-      <input className="page-number" aria-label="ページ番号" type="number" min={1} max={pdf?.numPages} value={number}
+      <IconButton label={msg('サムネイル')} aria-pressed={thumbnails} disabled={!pdf} onClick={() => view(pane.id, { thumbnails: !thumbnails })}><Columns2 size={14} /></IconButton>
+      <IconButton label={msg('前のページ')} disabled={number < 2} onClick={() => setNumber(number - 1)}><ChevronLeft size={15} /></IconButton>
+      <input className="page-number" aria-label={msg('ページ番号')} type="number" min={1} max={pdf?.numPages} value={number}
         onChange={event => { if (event.target.value) setNumber(Number(event.target.value)) }} />
       <span> / {pdf?.numPages ?? '—'}</span>
-      <IconButton label="次のページ" disabled={!pdf || number >= pdf.numPages} onClick={() => setNumber(number + 1)}><ChevronRight size={15} /></IconButton>
+      <IconButton label={msg('次のページ')} disabled={!pdf || number >= pdf.numPages} onClick={() => setNumber(number + 1)}><ChevronRight size={15} /></IconButton>
       <span className="tool-divider" />
-      <IconButton label="縮小" onClick={() => view(pane.id, { zoom: Math.max(0.1, zoom / 1.2) })}><Minus size={14} /></IconButton>
+      <IconButton label={msg('縮小')} onClick={() => view(pane.id, { zoom: Math.max(0.1, zoom / 1.2) })}><Minus size={14} /></IconButton>
       <span>{Math.round(scale * zoom * 100)}%</span>
-      <IconButton label="拡大" onClick={() => view(pane.id, { zoom: Math.min(8, zoom * 1.2) })}><Plus size={14} /></IconButton>
-      <IconButton label="ページ幅に合わせる" onClick={() => view(pane.id, { fit: 'width', zoom: 1 })}><Shrink size={14} /></IconButton>
-      <IconButton label="ページ全体に合わせる" onClick={() => view(pane.id, { fit: 'page', zoom: 1 })}><File size={14} /></IconButton>
-      <IconButton label="90度回転" onClick={() => view(pane.id, { rotation: (rotation + 90) % 360 })}><RotateCw size={14} /></IconButton>
+      <IconButton label={msg('拡大')} onClick={() => view(pane.id, { zoom: Math.min(8, zoom * 1.2) })}><Plus size={14} /></IconButton>
+      <IconButton label={msg('ページ幅に合わせる')} onClick={() => view(pane.id, { fit: 'width', zoom: 1 })}><Shrink size={14} /></IconButton>
+      <IconButton label={msg('ページ全体に合わせる')} onClick={() => view(pane.id, { fit: 'page', zoom: 1 })}><File size={14} /></IconButton>
+      <IconButton label={msg('90度回転')} onClick={() => view(pane.id, { rotation: (rotation + 90) % 360 })}><RotateCw size={14} /></IconButton>
       <span className="flex-1" />
-      <IconButton label="PDF内検索" onClick={() => { showFind(!find); setTimeout(() => searchInput.current?.focus(), 0) }}><Search size={14} /></IconButton>
+      <IconButton label={msg('PDF内検索')} onClick={() => { showFind(!find); setTimeout(() => searchInput.current?.focus(), 0) }}><Search size={14} /></IconButton>
     </div>
     {find && <div className="viewer-tools">
-      <input aria-label="PDF内検索" ref={searchInput} value={query} onChange={event => setQuery(event.target.value)} />
-      <span>{matches ? matches.length + 'ページ' : query ? '検索中…' : ''}</span>
-      <Button disabled={!matches?.length} onClick={() => setNumber(matches!.find(page => page > number) ?? matches![0])}>次の一致</Button>
+      <input aria-label={msg('PDF内検索')} ref={searchInput} value={query} onChange={event => setQuery(event.target.value)} />
+      <span>{matches ? msg('{0}ページ', matches.length) : query ? msg('検索中…') : ''}</span>
+      <Button disabled={!matches?.length} onClick={() => setNumber(matches!.find(page => page > number) ?? matches![0])}>{msg('次の一致')}</Button>
     </div>}
     <div className="pdf-body">
-      {pdf && thumbnails && <div className="pdf-thumbnails" aria-label="PDFのサムネイル">
+      {pdf && thumbnails && <div className="pdf-thumbnails" aria-label={msg('PDFのサムネイル')}>
         {Array.from({ length: Math.min(17, pdf.numPages - firstThumb + 1) }, (_, i) => firstThumb + i).map(page =>
           <Thumbnail key={page} pdf={pdf} number={page} current={page === number} select={() => setNumber(page)} />)}
       </div>}
       <div className="pdf-scroll" ref={scroller}>
-        {error ? <Unavailable title="PDFを表示できません" detail={error} /> : page
+        {error ? <Unavailable title={msg('PDFを表示できません')} detail={error} /> : page
           ? <CanvasPage key={page.pageNumber} page={page} scale={scale * zoom} rotation={rotation} search={query} />
-          : <div className="loading">PDFを読み込み中…</div>}
+          : <div className="loading">{msg('PDFを読み込み中…')}</div>}
       </div>
     </div>
   </div>

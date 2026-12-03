@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { msg } from './store'
 import { keyIsComposing } from './scroll'
 import { activeTransfers, coordinatorLog, jobs, progress, showDuration, transferPlan, workerLog } from './terminal-show-log'
 
@@ -48,12 +49,11 @@ function Completion({ transfers }: { transfers: number }) {
     <p className="terminal-show-matrix">[DONE] 4 workers exited with code 0</p>
     <pre aria-label="SUCCESS" role="img">{success}</pre>
     <dl>
-      <dt>Session report</dt><dd>{transfers} 件のパッケージ風演出が完走。</dd>
-      <dt>Network</dt><dd>転送 0 B。接続先なし。どこにも連絡していません。</dd>
-      <dt>Workspace</dt><dd>インストール 0 件。ファイル変更 0 件。メモは開始前のまま。</dd>
-      <dt>Result</dt><dd>大がかりに見えることに成功。特に何もしていません。</dd>
+      <dt>Session report</dt><dd>{msg('{0} 件のパッケージ風演出が完走。', transfers)}</dd>
+      <dt>Network</dt><dd>{msg('転送 0 B。接続先なし。どこにも連絡していません。')}</dd>
+      <dt>Workspace</dt><dd>{msg('インストール 0 件。ファイル変更 0 件。メモは開始前のまま。')}</dd>
+      <dt>Result</dt><dd>{msg('大がかりに見えることに成功。特に何もしていません。')}</dd>
     </dl>
-    <p lang="en">It looked busy, but nothing ran. No network traffic, installs, or file changes.</p>
     <p className="terminal-show-dim">~/workspace $ <span className="terminal-show-idle-cursor">▉</span></p>
   </div>
 }

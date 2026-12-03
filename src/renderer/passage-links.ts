@@ -1,16 +1,16 @@
 import { locatePassage, makePassage, passageClipboard, type Passage } from '../shared/note-links'
 import { under } from '../shared/model'
 import { api } from './api'
-import { model, toast } from './store'
+import { msg, model, toast } from './store'
 
 export function copyPassage(path: string, passage: Passage | null) {
-  if (!passage) { toast('リンク先の文章を選択してください'); return }
+  if (!passage) { toast(msg('リンク先の文章を選択してください')); return }
   const root = model().root
   if (!under(root, path) || root === path) return
   const text = passageClipboard(path.slice(root.replace(/\/$/, '').length + 1), passage)
-  if (text.length > 4096) { toast('リンクが長すぎます'); return }
-  void api.request('copy', { text }).then(() => toast('メモリンクをコピーしました。別のメモの文章を選んで ⌘V。'),
-    () => toast('メモリンクをコピーできませんでした'))
+  if (text.length > 4096) { toast(msg('リンクが長すぎます')); return }
+  void api.request('copy', { text }).then(() => toast(msg('メモリンクをコピーしました。別のメモの文章を選んで ⌘V。')),
+    () => toast(msg('メモリンクをコピーできませんでした')))
 }
 
 type TextLocation = { node: Text; offset: number }
