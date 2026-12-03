@@ -1,1 +1,56 @@
-# egomemo-oss
+<p align="center">
+  <img src="build/egomemo.icon/Assets/egomemo-icon-original.png" alt="egomemo app icon" width="96" />
+</p>
+
+<h1 align="center">egomemo</h1>
+
+<p align="center"><strong>開いたらすぐ書けて、書きながら資料も見られる。</strong></p>
+<p align="center">A local-first Mac app for taking notes with your references beside you.</p>
+
+<p align="center">
+  <a href="https://github.com/seiyaosawa/egomemo-oss/releases/latest"><strong>⬇ Download for Mac</strong></a>
+  · <a href="#from-source">Build from source</a>
+  · <a href="docs/guide.md">詳しい使い方</a>
+</p>
+
+普段は、すぐに書けるメモ帳。調べものをするときだけ画面を分けて、メモの隣に PDF や図、HTML の資料を並べられます。
+
+### できること
+
+- **すぐ書く。** Markdown は書きながら見た目に反映。元の記法を書きたいときは、ペインごとにソース表示に切り替え。
+- **隣に置く。** PDF、画像、Mermaid、静的 HTML、ターミナルを、ひとつのタブに最大5ペインまで。配置はドラッグで変えられます。
+- **あとで見つける。** フォルダ・ピン留め・全文検索で整理。テンプレートから書き始めたり、別のメモの一節にリンクしたりできます。
+
+メモはMacの中に保存します。取り込んだ資料は**アプリ内のコピー**として扱い、編集しても元ファイルは変わりません。メモは `.md` で書き出せます。
+
+## インストール
+
+**Apple Silicon 搭載のMac向け（M1以降）。** アプリを使うだけなら、Node.jsやXcodeは不要です。
+
+1. [Releases](https://github.com/seiyaosawa/egomemo-oss/releases/latest) で **`egomemo-*-arm64.dmg`** をダウンロード。
+2. DMGを開いて、**egomemo** を **Applications** にドラッグ。
+3. Applicationsから開く。**⌘N** で新しいメモ、**⌘P** でファイル検索。
+
+> 配布DMGはAppleの公証を受けていません。macOSに初回起動を止められた場合は、公式Releasesから取得したファイルかを確認し、[Appleの案内](https://support.apple.com/ja-jp/102445)を参照してください。自分のMacで下の手順からビルドすることもできます。
+
+<a id="from-source"></a>
+
+## ソースからビルド
+
+Apple SiliconのMac、Node.js 24.22以上の24系、pnpm 11.25.0、Icon Composer形式に対応したXcodeが必要です。
+
+クローンするか、**Code → Download ZIP** で展開し、`package.json` があるフォルダで実行してください。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec install-electron
+pnpm dist:mac
+```
+
+DMGは `release/` に作られます。自分のMacでのビルドにApple Developer Programの有料登録は不要です。開発・テストコマンドと細かい仕様は[開発ガイド](docs/guide.md)にあります。
+
+## ライセンス
+
+作者：[@seiyaosawa](https://github.com/seiyaosawa)
+
+コードは [GPLv3](LICENSE)。公式の名前とアイコンの扱いは [BRANDING.md](BRANDING.md)、同梱ライブラリの表記は [THIRD-PARTY.md](THIRD-PARTY.md) を参照してください。
