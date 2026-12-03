@@ -4,7 +4,7 @@
 
 <h1 align="center">egomemo</h1>
 
-<p align="center"><strong>開いたらすぐ書けて、書きながら資料も見られる。</strong></p>
+<p align="center"><strong>仕様を書くたびに、アプリやタブを行き来しなくていい。</strong></p>
 
 <p align="center">
   <a href="https://github.com/seiyaosawa/egomemo-oss/releases/latest"><strong>Mac版をダウンロード</strong></a>
@@ -14,10 +14,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/egomemo-demo.gif" alt="egomemoでメモを書き、画面を分割して隣に資料を開く様子" />
+  <img src="docs/assets/egomemo-demo.gif" alt="15秒の実演。Markdownで仕様を書き、HTML、ターミナル、Mermaid図を開く。最後はPDFと画像も並べた5ペインで仕様メモを追記する" />
 </p>
 
-普段は、すぐに書けるメモ帳。調べものをするときだけ画面を分けて、メモの隣に PDF や図、HTML の資料を並べられます。
+仕様を書きながら、PDFで前提を確認し、画像で画面を見て、Mermaidでフローを追う。egomemoは、そんなときに資料とメモをひとつの画面に並べて使えるMac用のメモアプリです。
 
 ## できること
 

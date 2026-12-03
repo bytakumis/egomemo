@@ -4,7 +4,7 @@
 
 <h1 align="center">egomemo</h1>
 
-<p align="center"><strong>Start writing right away, with your references beside you.</strong></p>
+<p align="center"><strong>Write specs without switching apps.</strong></p>
 
 <p align="center">
   <a href="https://github.com/seiyaosawa/egomemo-oss/releases/latest"><strong>Download for Mac</strong></a>
@@ -13,10 +13,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/egomemo-demo.gif" alt="Writing a note, splitting the workspace, and opening a reference beside it in egomemo" />
+  <img src="docs/assets/egomemo-demo.gif" alt="15-second demo: write a Markdown spec, open HTML, a terminal, and a Mermaid flowchart, then edit the spec with PDF and image references visible in five panes" />
 </p>
 
-egomemo is a local-first note app for Mac. Use it as a simple notebook, or split the workspace to keep a PDF, diagram, or HTML reference next to what you’re writing.
+Writing a spec often means jumping between a note, a PDF, a screenshot, and a Mermaid diagram. egomemo is a local-first Mac note app that keeps them together, so you can check a reference without leaving the note you’re writing.
 
 ## What you can do
 
