@@ -12,7 +12,7 @@ egomemo is a local note app for Apple Silicon Macs. It saves Markdown as standar
 
 The distributed DMG is not notarized by Apple. If macOS blocks it on first launch, verify that you downloaded it from the official Releases page and consult [Apple's instructions](https://support.apple.com/en-us/102445): dismiss the alert, then go to **System Settings → Privacy & Security → Open Anyway** and confirm. If you'd rather not open that build, you can build the application from source.
 
-The v1.0.0 download shows some menus in Japanese. If you build from the current main branch, you can choose English or Japanese under **Settings → General → Language**, then select **Save**.
+Starting with v1.1.0, choose English or Japanese under **Settings → General → Language**, then select **Save**. In v1.0.0, some menus display in Japanese.
 
 ## Build from source
 
