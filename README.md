@@ -15,6 +15,12 @@
 
 <p align="center"><a href="#日本語">日本語</a> · <a href="#english">English ↓</a></p>
 
+<p align="center">
+  <img src="docs/assets/egomemo-demo.gif" alt="Writing a note, splitting the workspace, and opening a reference beside it in egomemo" />
+</p>
+
+<p align="center">メモの隣に資料を開く · Write with a reference beside you</p>
+
 ## 日本語
 
 普段は、すぐに書けるメモ帳。調べものをするときだけ画面を分けて、メモの隣に PDF や図、HTML の資料を並べられます。
@@ -35,7 +41,7 @@
 2. DMGを開いて、**egomemo** を **Applications** にドラッグ。
 3. Applicationsから開く。**⌘N** で新しいメモ、**⌘P** でファイル検索。
 
-> 配布DMGはAppleの公証を受けていません。macOSに初回起動を止められた場合は、公式Releasesから取得したファイルかを確認し、[Appleの案内](https://support.apple.com/ja-jp/102445)を参照してください。自分のMacで下の手順からビルドすることもできます。
+> 配布DMGはAppleの公証を受けていません。macOSに初回起動を止められた場合は、公式Releasesから取得したファイルかを確認し、[Apple公式手順](https://support.apple.com/ja-jp/102445)に沿って、警告を閉じてから **システム設定 → プライバシーとセキュリティ → このまま開く** を選び、確認画面で開いてください。自分のMacで下の手順からビルドすることもできます。
 
 <a id="from-source"></a>
 
@@ -83,7 +89,7 @@ Your notes are stored on your Mac. Imported files are copied into the app, so ed
 2. Open the DMG and drag **egomemo** into **Applications**.
 3. Open egomemo from Applications. Press **⌘N** for a new note or **⌘P** to find a file.
 
-> The distributed DMG is not notarized by Apple. If macOS blocks it on first launch, make sure it came from the official GitHub Releases page and see [Apple’s guidance](https://support.apple.com/en-us/102445). You can also build it yourself using the steps below.
+> The distributed DMG is not notarized by Apple. If macOS blocks it on first launch, make sure it came from the official GitHub Releases page and follow [Apple’s instructions](https://support.apple.com/en-us/102445): dismiss the alert, then go to **System Settings → Privacy & Security → Open Anyway** and confirm. You can also build it yourself using the steps below.
 
 ### Build from source
 
@@ -97,7 +103,7 @@ pnpm exec install-electron
 pnpm dist:mac
 ```
 
-The DMG is created in `release/`. You don’t need a paid Apple Developer Program membership to build it on your own Mac. See the [user and development guide (Japanese)](docs/guide.md) for more details and test commands.
+The DMG is created in `release/`. You don’t need a paid Apple Developer Program membership to build it on your own Mac. See the [English user and development guide](docs/guide.en.md) for more details and test commands. For distribution notes, see the [English release notes](docs/releases/v1.0.0.en.md).
 
 ### License
 
