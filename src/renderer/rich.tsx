@@ -15,7 +15,7 @@ import { type DocumentState, type Pane, type Settings } from '../shared/model'
 import { clipboardPrefix, passageCopyEvent, pastePassage } from '../shared/note-links'
 import { mermaidFence } from '../shared/markdown'
 import { api } from './api'
-import { attempt, edit, failure, model, save, toast, view } from './store'
+import { msg, attempt, edit, failure, model, save, toast, view } from './store'
 import { copyPassage, selectedPassage } from './passage-links'
 import { follow, LocalImage } from './markdown-view'
 import { findEvent, mermaidInsertEvent, selectionEvent, useScroll } from './scroll'
@@ -34,7 +34,7 @@ const rawBlock = Node.create({
   renderHTML: () => ['div', { 'data-raw-block': '' }],
   addNodeView: () => ReactNodeViewRenderer(({ node }: NodeViewProps) =>
     <NodeViewWrapper className="raw-block" contentEditable={false}>
-      <span>Markdown 原文</span><pre>{node.attrs.source}</pre>
+      <span>{msg('Markdown 原文')}</span><pre>{node.attrs.source}</pre>
     </NodeViewWrapper>),
 })
 function imageFor(path: string) {
@@ -52,7 +52,7 @@ function Palette({ editor, background, label }: { editor: Editor; background: bo
   usePopoverDismissal(menu, open, () => set(false))
   const [hex, setHex] = useState(background ? '#3D4555' : '#E06C75')
   const apply = (value: string) => {
-    if (!/^#[0-9a-f]{6}$/i.test(value)) { toast('カラーコードを #RRGGBB 形式で入力してください'); return }
+    if (!/^#[0-9a-f]{6}$/i.test(value)) { toast(msg('カラーコードを #RRGGBB 形式で入力してください')); return }
     const next = editor.chain().focus()
     if (background) next.setBackgroundColor(value).run()
     else next.setColor(value).run()
@@ -67,14 +67,14 @@ function Palette({ editor, background, label }: { editor: Editor; background: bo
         onMouseDown={event => event.preventDefault()} onClick={() => apply(value)} />)}</div>
       <form onSubmit={event => { event.preventDefault(); apply(hex) }}>
         <input aria-label={label + ' HEX'} maxLength={7} value={hex} onChange={event => setHex(event.target.value)} />
-        <button type="submit" className="button">適用</button>
+        <button type="submit" className="button">{msg('適用')}</button>
       </form>
       <button type="button" className="button" onClick={() => {
         const next = editor.chain().focus()
         if (background) next.unsetBackgroundColor().removeEmptyTextStyle().run()
         else next.unsetColor().removeEmptyTextStyle().run()
         set(false)
-      }}>色をリセット</button>
+      }}>{msg('色をリセット')}</button>
     </div>}
   </div>
 }
@@ -102,21 +102,21 @@ export function RichEditor({ pane, document, settings, group, visible }: {
       TextStyle, Color, BackgroundColor, TaskList, TaskItem.configure({ nested: true }), TableKit, imageFor(path)],
     content: snapshot.current.doc,
     editorProps: {
-      attributes: { 'aria-label': 'リッチテキストエディタ', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'false' },
+      attributes: { 'aria-label': msg('リッチテキストエディタ'), role: 'textbox', 'aria-multiline': 'true', spellcheck: 'false' },
       handlePaste(view, event) {
         const source = event.clipboardData?.getData('text/plain')
         if (source?.startsWith(clipboardPrefix)) {
           const href = pastePassage(source, model().root, path)
           const { from, to, empty } = view.state.selection
           const link = view.state.schema.marks.link
-          if (!href) toast('メモリンクの形式を確認してください')
-          else if (empty) toast('リンクを付けたい文を選択してください')
+          if (!href) toast(msg('メモリンクの形式を確認してください'))
+          else if (empty) toast(msg('リンクを付けたい文を選択してください'))
           else {
             // AllSelection uses document boundaries, not paragraph positions.
             // ProseMirror applies marks only to the selected linkable inline text.
             const transaction = view.state.tr.addMark(from, to, link.create({ href }))
             if (transaction.docChanged) view.dispatch(transaction.removeStoredMark(link).scrollIntoView())
-            else if (!view.state.doc.rangeHasMark(from, to, link)) toast('リンクを付けられる文を選択してください')
+            else if (!view.state.doc.rangeHasMark(from, to, link)) toast(msg('リンクを付けられる文を選択してください'))
           }
           return true
         }
@@ -151,6 +151,10 @@ export function RichEditor({ pane, document, settings, group, visible }: {
     },
   }, [path, id])
   instance.current = editor
+  const editorLabel = msg('リッチテキストエディタ')
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) editor.view.dom.setAttribute('aria-label', editorLabel)
+  }, [editor, editorLabel])
   const active = useEditorState({ editor, selector: ({ editor }) => ({
     bold: !!editor?.isActive('bold'), italic: !!editor?.isActive('italic'), strike: !!editor?.isActive('strike'),
     code: !!editor?.isActive('code'), heading: editor?.getAttributes('heading').level as 1 | 2 | 3 | 4 | 5 | 6 | undefined,
@@ -220,43 +224,43 @@ export function RichEditor({ pane, document, settings, group, visible }: {
       return !match
     })
     if (match) editor.chain().focus().setTextSelection(match).scrollIntoView().run()
-    else toast('ペイン内に一致する文字がありません')
+    else toast(msg('ペイン内に一致する文字がありません'))
   }
   const font = settings.editorFont.replace(/[";\\]/g, '')
   return <div className="rich-sheet" data-attachment-for={path}>
-    {editor && <div className="rich-toolbar" aria-label="リッチテキストの書式">
-      <select aria-label="見出しレベル" value={active?.heading ?? 0} onChange={event => {
+    {editor && <div className="rich-toolbar" aria-label={msg('リッチテキストの書式')}>
+      <select aria-label={msg('見出しレベル')} value={active?.heading ?? 0} onChange={event => {
         const level = Number(event.target.value) as 0 | 1 | 2 | 3 | 4 | 5 | 6
         if (level) editor.chain().focus().setHeading({ level }).run()
         else editor.chain().focus().setParagraph().run()
-      }}><option value={0}>段落</option>{[1, 2, 3, 4, 5, 6].map(level => <option key={level} value={level}>見出し {level}</option>)}</select>
-      <IconButton label="太字" aria-pressed={active?.bold} onClick={() => editor.chain().focus().toggleBold().run()}><Bold size={15} /></IconButton>
-      <IconButton label="斜体" aria-pressed={active?.italic} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic size={15} /></IconButton>
-      <IconButton label="打ち消し線" aria-pressed={active?.strike} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough size={15} /></IconButton>
-      <IconButton label="インラインコード" aria-pressed={active?.code} onClick={() => editor.chain().focus().toggleCode().run()}><Code2 size={15} /></IconButton>
-      <Palette editor={editor} background={false} label="文字色" /><Palette editor={editor} background label="背景色" />
+      }}><option value={0}>{msg('段落')}</option>{[1, 2, 3, 4, 5, 6].map(level => <option key={level} value={level}>{msg('見出し {0}', level)}</option>)}</select>
+      <IconButton label={msg('太字')} aria-pressed={active?.bold} onClick={() => editor.chain().focus().toggleBold().run()}><Bold size={15} /></IconButton>
+      <IconButton label={msg('斜体')} aria-pressed={active?.italic} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic size={15} /></IconButton>
+      <IconButton label={msg('打ち消し線')} aria-pressed={active?.strike} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough size={15} /></IconButton>
+      <IconButton label={msg('インラインコード')} aria-pressed={active?.code} onClick={() => editor.chain().focus().toggleCode().run()}><Code2 size={15} /></IconButton>
+      <Palette editor={editor} background={false} label={msg('文字色')} /><Palette editor={editor} background label={msg('背景色')} />
       <span className="tool-divider" />
-      <IconButton label="箇条書き" onClick={() => editor.chain().focus().toggleBulletList().run()}><List size={15} /></IconButton>
-      <IconButton label="番号付きリスト" onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered size={15} /></IconButton>
-      <IconButton label="チェックリスト" onClick={() => editor.chain().focus().toggleTaskList().run()}><ListChecks size={15} /></IconButton>
-      <IconButton label="引用" onClick={() => editor.chain().focus().toggleBlockquote().run()}><Quote size={15} /></IconButton>
-      <IconButton label="リンク" onClick={() => setPrompt('link')}><Link2 size={15} /></IconButton>
-      <IconButton label="画像を添付" onClick={() => attempt(attach())}><ImagePlus size={15} /></IconButton>
-      <IconButton label="表を挿入" onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><Table2 size={15} /></IconButton>
-      <IconButton label="コードブロック" onClick={() => editor.chain().focus().toggleCodeBlock().run()}><CodeXml size={15} /></IconButton>
-      <IconButton label="水平線" onClick={() => editor.chain().focus().setHorizontalRule().run()}><Minus size={15} /></IconButton>
+      <IconButton label={msg('箇条書き')} onClick={() => editor.chain().focus().toggleBulletList().run()}><List size={15} /></IconButton>
+      <IconButton label={msg('番号付きリスト')} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered size={15} /></IconButton>
+      <IconButton label={msg('チェックリスト')} onClick={() => editor.chain().focus().toggleTaskList().run()}><ListChecks size={15} /></IconButton>
+      <IconButton label={msg('引用')} onClick={() => editor.chain().focus().toggleBlockquote().run()}><Quote size={15} /></IconButton>
+      <IconButton label={msg('リンク')} onClick={() => setPrompt('link')}><Link2 size={15} /></IconButton>
+      <IconButton label={msg('画像を添付')} onClick={() => attempt(attach())}><ImagePlus size={15} /></IconButton>
+      <IconButton label={msg('表を挿入')} onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><Table2 size={15} /></IconButton>
+      <IconButton label={msg('コードブロック')} onClick={() => editor.chain().focus().toggleCodeBlock().run()}><CodeXml size={15} /></IconButton>
+      <IconButton label={msg('水平線')} onClick={() => editor.chain().focus().setHorizontalRule().run()}><Minus size={15} /></IconButton>
       <span className="tool-divider" />
-      <IconButton label="取り消す" onClick={() => editor.chain().focus().undo().run()}><Undo2 size={15} /></IconButton>
-      <IconButton label="やり直す" onClick={() => editor.chain().focus().redo().run()}><Redo2 size={15} /></IconButton>
+      <IconButton label={msg('取り消す')} onClick={() => editor.chain().focus().undo().run()}><Undo2 size={15} /></IconButton>
+      <IconButton label={msg('やり直す')} onClick={() => editor.chain().focus().redo().run()}><Redo2 size={15} /></IconButton>
     </div>}
     <div className="rich-scroll" ref={scroller}>
       <EditorContent className="prose" editor={editor} style={{ fontFamily: '"' + font + '", var(--ui)', fontSize: settings.editorSize, lineHeight: settings.lineHeight }} />
     </div>
-    {prompt === 'link' && <Prompt label="リンク先" value={editor?.getAttributes('link').href} close={() => setPrompt(null)} submit={href => {
-      if (!safeHref(href)) { failure(new Error('このリンク形式は利用できません')); return }
+    {prompt === 'link' && <Prompt label={msg('リンク先')} value={editor?.getAttributes('link').href} close={() => setPrompt(null)} submit={href => {
+      if (!safeHref(href)) { failure(new Error(msg('このリンク形式は利用できません'))); return }
       editor?.chain().focus().extendMarkRange('link').setLink({ href }).run()
       attempt(save([path]))
     }} />}
-    {prompt === 'find' && <Prompt label="ペイン内検索" close={() => setPrompt(null)} submit={findText} />}
+    {prompt === 'find' && <Prompt label={msg('ペイン内検索')} close={() => setPrompt(null)} submit={findText} />}
   </div>
 }

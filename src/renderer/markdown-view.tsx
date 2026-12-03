@@ -15,7 +15,7 @@ import { colorStyle, safeColors } from '../shared/markdown'
 import { parsePassageHref, passageCopyEvent } from '../shared/note-links'
 import { basename, fileType } from '../shared/model'
 import { api } from './api'
-import { attempt, chooseFolder, clearPassage, openPassage, openPath, toast, useApp } from './store'
+import { msg, attempt, chooseFolder, clearPassage, openPassage, openPath, toast, useApp } from './store'
 import { Button, IconButton } from './ui'
 import { copyPassage, passageRange, selectedPassage } from './passage-links'
 import { useScroll } from './scroll'
@@ -65,7 +65,7 @@ export function useAsset(path: string, href?: string) {
 export function LocalImage({ path, href, alt = '', title }: { path: string; href: string; alt?: string; title?: string }) {
   const { result } = useAsset(path, href)
   return result ? <img src={result.src} alt={alt} title={title} draggable={false} />
-    : <span className="missing-image" title={href}>{alt || '画像を読み込めません'}</span>
+    : <span className="missing-image" title={href}>{alt || msg('画像を読み込めません')}</span>
 }
 export async function follow(path: string, href: string) {
   if (/^https?:\/\//i.test(href)) { await api.request('external', { url: href }); return }
@@ -74,7 +74,7 @@ export async function follow(path: string, href: string) {
   if (target && item && !item.directory && fileType(item.path) === 'markdown') await openPassage(item.path, target.passage)
   else if (item?.directory) chooseFolder(item.path)
   else if (item) await openPath(item.path, 'tab')
-  else toast('リンク先を開けません')
+  else toast(msg('リンク先を開けません'))
 }
 let job = Promise.resolve<unknown>(undefined)
 function draw(source: string, dark: boolean) {
@@ -90,7 +90,7 @@ function draw(source: string, dark: boolean) {
       const cleaned = DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true },
         FORBID_TAGS: ['script', 'foreignObject', 'a'], FORBID_ATTR: ['href', 'xlink:href'] })
       const root = new DOMParser().parseFromString(cleaned, 'image/svg+xml').documentElement
-      if (root.localName !== 'svg') throw new Error('図を生成できません')
+      if (root.localName !== 'svg') throw new Error(msg('図を生成できません'))
       const box = (root.getAttribute('viewBox') ?? '0 0 800 600').split(/\s+/).map(Number)
       root.setAttribute('width', String(Math.max(1, Math.ceil(box[2] || 800))))
       root.setAttribute('height', String(Math.max(1, Math.ceil(box[3] || 600))))
@@ -109,7 +109,7 @@ export async function rasterize(source: string, width: number, height: number) {
   const scale = Math.min(1, 4096 / Math.max(width, height))
   canvas.width = Math.max(1, Math.ceil(width * scale)); canvas.height = Math.max(1, Math.ceil(height * scale))
   canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
-  const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('画像を変換できません')), 'image/png'))
+  const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error(msg('画像を変換できません'))), 'image/png'))
   return new Uint8Array(await png.arrayBuffer())
 }
 export function PanImage({ src, alt, scale, width, pan, onPan }: {
@@ -155,24 +155,24 @@ export function Diagram({ source, dark, name, independent, standalone = false }:
     if (!diagram) return
     const data = format === 'svg' ? new TextEncoder().encode(diagram.svg)
       : await rasterize(diagram.src, diagram.width, diagram.height)
-    if (await api.request('exportDiagram', { name, format, data })) toast('図を書き出しました')
+    if (await api.request('exportDiagram', { name, format, data })) toast(msg('図を書き出しました'))
   }
-  return <div className={standalone ? 'diagram diagram-standalone' : 'diagram'} aria-label="Mermaidプレビュー">
+  return <div className={standalone ? 'diagram diagram-standalone' : 'diagram'} aria-label={msg('Mermaidプレビュー')}>
     <div className="viewer-tools">
-      <IconButton label="Mermaidソースをコピー" onClick={() => attempt(api.request('copy', { text: source }))}><Copy size={13} /></IconButton>
-      {independent && <IconButton label="図を別ペインで表示" onClick={independent}><Workflow size={13} /></IconButton>}
+      <IconButton label={msg('Mermaidソースをコピー')} onClick={() => attempt(api.request('copy', { text: source }))}><Copy size={13} /></IconButton>
+      {independent && <IconButton label={msg('図を別ペインで表示')} onClick={independent}><Workflow size={13} /></IconButton>}
       {diagram && <>
-        <IconButton label="縮小" onClick={() => setScale(value => Math.max(0.25, value / 1.2))}><Minus size={13} /></IconButton>
+        <IconButton label={msg('縮小')} onClick={() => setScale(value => Math.max(0.25, value / 1.2))}><Minus size={13} /></IconButton>
         <span>{Math.round(scale * 100)}%</span>
-        <IconButton label="拡大" onClick={() => setScale(value => Math.min(6, value * 1.2))}><Plus size={13} /></IconButton>
-        <IconButton label="表示をリセット" onClick={() => { setScale(1); setPan({ x: 0, y: 0 }); viewport.current?.scrollTo(0, 0) }}><RotateCcw size={13} /></IconButton>
+        <IconButton label={msg('拡大')} onClick={() => setScale(value => Math.min(6, value * 1.2))}><Plus size={13} /></IconButton>
+        <IconButton label={msg('表示をリセット')} onClick={() => { setScale(1); setPan({ x: 0, y: 0 }); viewport.current?.scrollTo(0, 0) }}><RotateCcw size={13} /></IconButton>
         <span className="flex-1" />
         <Button onClick={() => attempt(exportFigure('svg'))}><Download size={12} /> SVG</Button>
         <Button onClick={() => attempt(exportFigure('png'))}>PNG</Button>
       </>}
     </div>
-    {error ? <div className="diagram-error"><strong>Mermaid 構文エラー</strong><pre>{error}</pre></div>
-      : standalone ? <div ref={viewport} className="diagram-viewport" role="region" aria-label="Mermaid 図の表示領域" tabIndex={0}
+    {error ? <div className="diagram-error"><strong>{msg('Mermaid 構文エラー')}</strong><pre>{error}</pre></div>
+      : standalone ? <div ref={viewport} className="diagram-viewport" role="region" aria-label={msg('Mermaid 図の表示領域')} tabIndex={0}
         onPointerDown={event => {
           if (event.button !== 0 || event.pointerType === 'touch') return
           const host = event.currentTarget
@@ -184,15 +184,15 @@ export function Diagram({ source, dark, name, independent, standalone = false }:
             event.currentTarget.scrollTo(start.left + start.x - event.clientX, start.top + start.y - event.clientY)
           }
         }} onLostPointerCapture={() => { drag.current = null }}>
-        {diagram ? <img src={diagram.src} alt="Mermaid の図" draggable={false}
-          style={{ width: `calc(min(${diagram.width}px, 100%) * ${scale})` }} /> : <div className="loading">図を描画中…</div>}
-      </div> : diagram ? <PanImage src={diagram.src} alt="Mermaid の図" scale={scale} pan={pan} onPan={setPan} />
-        : <div className="loading">図を描画中…</div>}
+        {diagram ? <img src={diagram.src} alt={msg('Mermaid の図')} draggable={false}
+          style={{ width: `calc(min(${diagram.width}px, 100%) * ${scale})` }} /> : <div className="loading">{msg('図を描画中…')}</div>}
+      </div> : diagram ? <PanImage src={diagram.src} alt={msg('Mermaid の図')} scale={scale} pan={pan} onPan={setPan} />
+        : <div className="loading">{msg('図を描画中…')}</div>}
   </div>
 }
 function Code({ children, text }: { children: ReactNode; text: string }) {
   return <div className="code-block">
-    <IconButton label="コードをコピー" onClick={() => attempt(api.request('copy', { text }))}><Copy size={13} /></IconButton>
+    <IconButton label={msg('コードをコピー')} onClick={() => attempt(api.request('copy', { text }))}><Copy size={13} /></IconButton>
     <pre>{children}</pre>
   </div>
 }
@@ -218,7 +218,7 @@ export function MarkdownView({ path, source, dark, id, group, scroll, openDiagra
     const range = passageRange(element, passage.target)
     if (!range) {
       clearPassage(passage)
-      toast('メモは開きましたが、リンク先の文章が見つかりません')
+      toast(msg('メモは開きましたが、リンク先の文章が見つかりません'))
       return
     }
     const scroll = host.current
@@ -230,7 +230,7 @@ export function MarkdownView({ path, source, dark, id, group, scroll, openDiagra
     }, 2800)
     return () => { clearTimeout(timeout); CSS.highlights.delete('egomemo-passage') }
   }, [id, passage, path, source, value])
-  return <div ref={host} className="markdown-scroll"><article ref={article} className="prose" aria-label="Markdownプレビュー">
+  return <div ref={host} className="markdown-scroll"><article ref={article} className="prose" aria-label={msg('Markdownプレビュー')}>
     <Markdown remarkPlugins={[remarkFrontmatter, remarkGfm, remarkMath]}
       rehypePlugins={[rehypeRaw, allowedStyles, [rehypeSanitize, schema], [rehypeKatex, { trust: false, strict: 'warn', maxExpand: 1000 }], rehypeHighlight]}
       urlTransform={url => url}

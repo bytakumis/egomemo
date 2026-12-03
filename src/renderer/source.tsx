@@ -13,7 +13,7 @@ import { yaml } from '@codemirror/lang-yaml'
 import { languages } from '@codemirror/language-data'
 import { fileType, type DocumentState, type Pane, type Settings } from '../shared/model'
 import { api } from './api'
-import { attempt, edit, model, toast, useApp, view } from './store'
+import { msg, attempt, edit, model, toast, useApp, view } from './store'
 import { findEvent, mermaidInsertEvent, selectionEvent, trackScroll } from './scroll'
 import { clipboardPrefix, makePassage, markdownNoteLink, passageCopyEvent, pastePassage } from '../shared/note-links'
 import { copyPassage } from './passage-links'
@@ -104,8 +104,8 @@ export function SourceEditor({ pane, document, settings, group, visible = true }
             const href = pastePassage(text, model().root, path)
             const { from, to } = instance.state.selection.main
             const label = instance.state.sliceDoc(from, to)
-            if (!href) toast('メモリンクの形式を確認してください')
-            else if (!label.trim() || label.includes('\n')) toast('リンクを付けたい文を同じ行内で選択してください')
+            if (!href) toast(msg('メモリンクの形式を確認してください'))
+            else if (!label.trim() || label.includes('\n')) toast(msg('リンクを付けたい文を同じ行内で選択してください'))
             else {
               const insert = markdownNoteLink(label, href)
               instance.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length },

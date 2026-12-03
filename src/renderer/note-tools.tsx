@@ -1,17 +1,25 @@
 import { useState } from 'react'
 import { type NoteTemplate } from '../shared/model'
-import { newNote, useApp } from './store'
+import { msg, newNote, useApp } from './store'
 import { Button, Dialog } from './ui'
 
-const builtIn = [
+const builtIn = {
+  ja: [
   { id: 'daily', name: '日報', content: '# 日報\n\n## 今日やったこと\n\n## 気づいたこと\n\n## 次にやること\n' },
   { id: 'meeting', name: '議事録', content: '# 議事録\n\n## 議題\n\n## 決まったこと\n\n## 次のアクション\n\n- [ ] \n' },
   { id: 'research', name: '調べもの', content: '# 調べもの\n\n## 知りたいこと\n\n## わかったこと\n\n## 参考資料\n' },
-]
+
+  ],
+  en: [
+    { id: 'daily', name: 'Daily Log', content: '# Daily Log\n\n## What I did\n\n## What I learned\n\n## What’s next\n' },
+    { id: 'meeting', name: 'Meeting Notes', content: '# Meeting Notes\n\n## Agenda\n\n## Decisions\n\n## Next actions\n\n- [ ] \n' },
+    { id: 'research', name: 'Research Notes', content: '# Research Notes\n\n## Questions\n\n## Findings\n\n## References\n' },
+  ],
+}
 const errorText = (error: unknown) => String(error instanceof Error ? error.message : error).replace(/^.*Error: /, '')
 export function NoteTemplatesDialog({ directory, close }: { directory: string; close: () => void }) {
-  const custom = useApp(state => state.model!.settings.noteTemplates)
-  const options = [...builtIn, ...(custom ?? [])]
+  const { language, noteTemplates: custom } = useApp(state => state.model!.settings)
+  const options = [...builtIn[language], ...(custom ?? [])]
   const [id, choose] = useState(options[0].id)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -38,25 +46,23 @@ export function TemplateSettings({ templates, onChange }: { templates: NoteTempl
   const current = templates.find(item => item.id === id)
   const update = (change: Partial<NoteTemplate>) => onChange(templates.map(item => item.id === id ? { ...item, ...change } : item))
   return <div className="template-settings">
-    <p>自分のひな形を保存すると、Explorerの「New from Template」から選べます。</p>
+    <p>{msg('自分のひな形を保存すると、Explorerの「New from Template」から選べます。')}</p>
     <div className="template-settings-actions">
-      <select aria-label="編集するテンプレート" value={id} onChange={event => choose(event.target.value)}>
-        <option value="">テンプレートを選ぶ</option>
-        {templates.map(item => <option value={item.id} key={item.id}>{item.name || '名前未入力'}</option>)}
+      <select aria-label={msg('編集するテンプレート')} value={id} onChange={event => choose(event.target.value)}>
+        <option value="">{msg('テンプレートを選ぶ')}</option>
+        {templates.map(item => <option value={item.id} key={item.id}>{item.name || msg('名前未入力')}</option>)}
       </select>
       <Button disabled={templates.length >= 30} onClick={() => {
-        const next = { id: crypto.randomUUID(), name: '新しいテンプレート', content: '' }
+        const next = { id: crypto.randomUUID(), name: msg('新しいテンプレート'), content: '' }
         onChange([...templates, next]); choose(next.id)
-      }}>追加</Button>
+      }}>{msg('追加')}</Button>
     </div>
     {current && <>
-      <label className="note-tool-field">テンプレート名
-        <input value={current.name} maxLength={100} onChange={event => update({ name: event.target.value })} />
+      <label className="note-tool-field">{msg('テンプレート名')}<input value={current.name} maxLength={100} onChange={event => update({ name: event.target.value })} />
       </label>
-      <label className="note-tool-field">Markdown本文
-        <textarea rows={7} value={current.content} maxLength={100_000} onChange={event => update({ content: event.target.value })} />
+      <label className="note-tool-field">{msg('Markdown本文')}<textarea rows={7} value={current.content} maxLength={100_000} onChange={event => update({ content: event.target.value })} />
       </label>
-      <Button onClick={() => { onChange(templates.filter(item => item.id !== id)); choose('') }}>削除</Button>
+      <Button onClick={() => { onChange(templates.filter(item => item.id !== id)); choose('') }}>{msg('削除')}</Button>
     </>}
   </div>
 }

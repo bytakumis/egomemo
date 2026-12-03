@@ -1,3 +1,4 @@
+import { translateKnown } from '../shared/localization'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent, type ReactNode } from 'react'
 import { ArrowDownToLine, Code2, Columns2, Ellipsis, Eye, EyeOff, FilePlus2, GitBranch, Link2, Maximize2, Minimize2, PanelRightOpen, Type,
   Rows2, Search, Terminal as TerminalIcon, X } from 'lucide-react'
@@ -5,7 +6,7 @@ import type { PaneEdge } from '../shared/layout'
 import { basename, fileType, isText, MAX_PANES, type DocumentState, type Layout, type Mode, type Pane, type Settings, type WorkspaceTab } from '../shared/model'
 import { mermaidFence } from '../shared/markdown'
 import { api } from './api'
-import { activeTab, attempt, divider, dockPane, endPane, exportCopy, exportFiles, insert, loadDoc, modeFor, movePaneToTab,
+import { language, msg, activeTab, attempt, divider, dockPane, endPane, exportCopy, exportFiles, insert, loadDoc, modeFor, movePaneToTab,
   moveWindow, newNote, openPath, paneTitle, selectPane, split, terminal, toast, togglePreview, ui, useApp, zoomPane } from './store'
 import { Button, FileIcon, IconButton, Unavailable } from './ui'
 import { Diagram, MarkdownView } from './markdown-view'
@@ -57,9 +58,9 @@ function ErrorPane({ path, retry, error }: { path: string; retry: () => void; er
 }
 function modesFor(path: string): [Mode, string][] {
   const type = fileType(path)
-  if (type === 'markdown') return [['source', 'ソース'], ['rich', 'リッチテキスト'], ['preview', 'プレビュー']]
-  if (['json', 'yaml', 'csv'].includes(type)) return [['source', 'ソース'], ['structure', type === 'csv' ? 'テーブル' : 'ツリー']]
-  if (['svg', 'mermaid'].includes(type)) return [['source', 'ソース'], ['preview', 'プレビュー']]
+  if (type === 'markdown') return [['source', msg('ソース')], ['rich', msg('リッチテキスト')], ['preview', msg('プレビュー')]]
+  if (['json', 'yaml', 'csv'].includes(type)) return [['source', msg('ソース')], ['structure', type === 'csv' ? msg('テーブル') : msg('ツリー')]]
+  if (['svg', 'mermaid'].includes(type)) return [['source', msg('ソース')], ['preview', msg('プレビュー')]]
   return []
 }
 function MarkdownEditors({ pane, document, settings, group, mode, preview }: {
@@ -96,7 +97,7 @@ function FilePane({ pane, settings, group, dark }: {
   const type = fileType(path)
   if (type === 'unsupported') return <Unavailable title="Open this format in an external app" detail={basename(path)}>
     <Button onClick={() => attempt(api.request('openDefault', { path }))}>Open in Default App</Button>
-    <Button onClick={() => attempt(api.request('showFile', { path }))}>Finderで表示</Button>
+    <Button onClick={() => attempt(api.request('showFile', { path }))}>{msg('Finderで表示')}</Button>
   </Unavailable>
   if (type === 'html') return <HtmlViewer key={path} path={path} />
   if (type === 'pdf') return <PdfViewer path={path} pane={pane} />
@@ -106,7 +107,7 @@ function FilePane({ pane, settings, group, dark }: {
   async function resolve(choice: 'reload' | 'keep' | 'save-as') {
     const result = await api.request('resolve', { path, choice })
     if (result?.exported) toast('Saved a copy.', result.path)
-    if (choice === 'keep') toast('現在の編集内容を復旧データに保持します')
+    if (choice === 'keep') toast(msg('現在の編集内容を復旧データに保持します'))
   }
   const openDiagram = (line: number) => {
     const content = { kind: 'file' as const, path, mode: 'preview' as const, block: line }
@@ -129,7 +130,7 @@ function FilePane({ pane, settings, group, dark }: {
   return <div className="file-pane-content">
     {(doc.external || doc.status === 'error') && <div className="conflict-bar" role="alert">
       <span>{doc.external === 'missing' ? 'This note was moved or deleted on disk'
-        : doc.external ? 'This note changed on disk while you were editing' : 'Unable to save'}{doc.message && ' · ' + doc.message}</span>
+        : doc.external ? 'This note changed on disk while you were editing' : 'Unable to save'}{doc.message && ' · ' + translateKnown(language(), doc.message)}</span>
       {doc.external && doc.external !== 'missing' && <Button onClick={() => attempt(resolve('reload'))}>Reload from disk</Button>}
       {doc.external && <Button onClick={() => attempt(resolve('keep'))}>Keep my edits</Button>}
       <Button onClick={() => attempt(resolve('save-as'))}>Save a copy</Button>
@@ -204,7 +205,7 @@ function PanePanel({ pane, tab, settings, rect, hidden, dark }: {
           document.querySelectorAll('[data-pane-drop]').forEach(pane => pane.removeAttribute('data-pane-drop'))
         }}>
         {path ? <FileIcon path={path} /> : content.kind === 'terminal' ? <TerminalIcon size={15} /> : <PanelRightOpen size={15} />}
-        <span className="truncate">{paneTitle(pane)}</span>{dirty && <span className="dirty-dot" aria-label="未保存" />}
+        <span className="truncate">{paneTitle(pane)}</span>{dirty && <span className="dirty-dot" aria-label={msg('未保存')} />}
       </div>
       {eye && <IconButton label="Toggle Preview" aria-pressed={preview}
         title={preview ? 'Preview on · Switch to editing' : 'Editing · Show preview'} onClick={() => attempt(togglePreview(id))}>
@@ -236,24 +237,24 @@ function PanePanel({ pane, tab, settings, rect, hidden, dark }: {
         <details className="anchored-menu pane-menu"><summary aria-label="Pane options" title="Pane options"><Ellipsis size={16} /></summary>
           <div className="inline-menu">
             {variants.map(([value, label]) => <Button key={value} onClick={event => menuClick(event, () => attempt(modeFor(id, value)))}>{label}</Button>)}
-            <Button disabled={atLimit} title={disabledLabel} onClick={event => menuClick(event, () => split(id, 'left'))}>左に分割</Button>
-            <Button disabled={atLimit} title={disabledLabel} onClick={event => menuClick(event, () => split(id, 'top'))}>上に分割</Button>
+            <Button disabled={atLimit} title={disabledLabel} onClick={event => menuClick(event, () => split(id, 'left'))}>{msg('左に分割')}</Button>
+            <Button disabled={atLimit} title={disabledLabel} onClick={event => menuClick(event, () => split(id, 'top'))}>{msg('上に分割')}</Button>
             {markdown && <>
-              <Button disabled={atLimit} onClick={event => menuClick(event, () => pinSplit('right', 'preview'))}>右にプレビュー</Button>
-              <Button disabled={atLimit} onClick={event => menuClick(event, () => pinSplit('bottom', 'preview'))}>下にプレビュー</Button>
-              <Button onClick={event => menuClick(event, () => attempt(exportFiles([path!], null, true)))}>Markdownを別名で書き出す</Button>
-              <Button onClick={event => menuClick(event, () => attempt(api.request('copy', { text: useApp.getState().documents[path!]?.content ?? '' })))}>Markdownをコピー</Button>
+              <Button disabled={atLimit} onClick={event => menuClick(event, () => pinSplit('right', 'preview'))}>{msg('右にプレビュー')}</Button>
+              <Button disabled={atLimit} onClick={event => menuClick(event, () => pinSplit('bottom', 'preview'))}>{msg('下にプレビュー')}</Button>
+              <Button onClick={event => menuClick(event, () => attempt(exportFiles([path!], null, true)))}>{msg('Markdownを別名で書き出す')}</Button>
+              <Button onClick={event => menuClick(event, () => attempt(api.request('copy', { text: useApp.getState().documents[path!]?.content ?? '' })))}>{msg('Markdownをコピー')}</Button>
               {(mode === 'source' || mode === 'rich') && <Button onClick={event => menuClick(event, () =>
-                window.dispatchEvent(new CustomEvent(selectionEvent, { detail: id })))}>選択範囲をMarkdownコピー</Button>}
+                window.dispatchEvent(new CustomEvent(selectionEvent, { detail: id })))}>{msg('選択範囲をMarkdownコピー')}</Button>}
             </>}
             {path && !markdown && <Button onClick={event => menuClick(event, () => attempt(exportCopy(path)))}>Export Copy</Button>}
             {path && mode && ['json', 'yaml', 'csv'].includes(fileType(path)) && <Button disabled={atLimit}
-              onClick={event => menuClick(event, () => pinSplit('right', mode === 'source' ? 'structure' : 'source'))}>ソースと構造を並べる</Button>}
-            {path && <Button onClick={event => menuClick(event, () => attempt(api.request('showFile', { path })))}>Finderで表示</Button>}
-            <Button onClick={event => menuClick(event, () => movePaneToTab(id))}>新規タブへ移動</Button>
-            <Button onClick={event => menuClick(event, () => attempt(moveWindow(id, null, true)))}>新規ウィンドウへ移動</Button>
-            <Button onClick={event => menuClick(event, () => attempt(terminal('selected')))}>選択中の場所でターミナル</Button>
-            {content.kind === 'terminal' && <Button onClick={event => menuClick(event, () => attempt(endPane(id)))}>ターミナルを終了</Button>}
+              onClick={event => menuClick(event, () => pinSplit('right', mode === 'source' ? 'structure' : 'source'))}>{msg('ソースと構造を並べる')}</Button>}
+            {path && <Button onClick={event => menuClick(event, () => attempt(api.request('showFile', { path })))}>{msg('Finderで表示')}</Button>}
+            <Button onClick={event => menuClick(event, () => movePaneToTab(id))}>{msg('新規タブへ移動')}</Button>
+            <Button onClick={event => menuClick(event, () => attempt(moveWindow(id, null, true)))}>{msg('新規ウィンドウへ移動')}</Button>
+            <Button onClick={event => menuClick(event, () => attempt(terminal('selected')))}>{msg('選択中の場所でターミナル')}</Button>
+            {content.kind === 'terminal' && <Button onClick={event => menuClick(event, () => attempt(endPane(id)))}>{msg('ターミナルを終了')}</Button>}
           </div>
         </details>
         <IconButton label="Close Pane" onClick={() => attempt(endPane(id))}><X size={15} /></IconButton>
