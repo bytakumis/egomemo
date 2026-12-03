@@ -1,22 +1,24 @@
-# egomemo 詳しい使い方と開発ガイド
+# egomemo user and development guide
 
-[English guide](guide.en.md) · [README](../README.md)
+[日本語版](guide.ja.md) · [Project README](../README.md)
 
-Apple Silicon Mac 向けのローカルメモアプリです。Markdown を普通の UTF-8 ファイルとして保存し、ワークスペースタブにメモ、資料、ターミナルを並べて使えます。ファイルの選択、編集、検索、閲覧、書き出しはオフラインで動作します。
+egomemo is a local note app for Apple Silicon Macs. It saves Markdown as standard UTF-8 files and lets you arrange notes, reference files, and terminals in workspace tabs. You can choose, edit, search, view, and export files offline.
 
-## インストール（Apple Silicon Mac）
+## Install on an Apple Silicon Mac
 
-1. このリポジトリの **Releases** から最新の `egomemo-*-arm64.dmg` をダウンロードします。
-2. DMGを開き、`egomemo.app` を **Applications** にドラッグします。
-3. Applicationsからegomemoを開きます。普段使うときにターミナルやNode.jsは不要です。
+1. Download the latest `egomemo-*-arm64.dmg` from [GitHub Releases](https://github.com/seiyaosawa/egomemo-oss/releases/latest).
+2. Open the DMG and drag `egomemo.app` into **Applications**.
+3. Open egomemo from Applications. You don't need a terminal or Node.js for everyday use.
 
-配布するDMGはAppleの公証を受けていません。macOSが初回の起動を止めた場合は、公式のReleasesから入手したものか確認し、[Apple公式手順](https://support.apple.com/ja-jp/102445)に沿って、警告を閉じてから **システム設定 → プライバシーとセキュリティ → このまま開く** を選び、確認画面で開いてください。不安があれば無理に開かず、以下の手順でソースからビルドできます。
+The distributed DMG is not notarized by Apple. If macOS blocks it on first launch, verify that you downloaded it from the official Releases page and consult [Apple's instructions](https://support.apple.com/en-us/102445): dismiss the alert, then go to **System Settings → Privacy & Security → Open Anyway** and confirm. If you'd rather not open that build, you can build the application from source.
 
-## ソースからビルド・開発
+The v1.0.0 download shows some menus in Japanese. If you build from the current main branch, you can choose English or Japanese under **Settings → General → Language**, then select **Save**.
 
-Apple Silicon Mac、Node.js 24系（24.22以上）、pnpm 11.25.0、Icon Composer形式の `.icon` をビルドできるXcodeが必要です。初回は依存関係とElectronの取得にネット接続が必要です。
+## Build from source
 
-GitHubから **Code → Download ZIP** で取得して展開するか、リポジトリをクローンし、`package.json` があるフォルダで実行します。
+You need an Apple Silicon Mac, Node.js 24.x (24.22 or newer), pnpm 11.25.0, and a version of Xcode that can build Icon Composer `.icon` assets. The first installation needs internet access to download dependencies and Electron.
+
+Clone the repository, or select **Code → Download ZIP** and extract it. In the directory containing `package.json`, run:
 
 ~~~sh
 pnpm install --frozen-lockfile
@@ -24,7 +26,7 @@ pnpm exec install-electron
 pnpm dist:mac
 ~~~
 
-`release/` にarm64版のDMGとZIPが作成されます。自分のMacでビルドする場合、Apple Developer Programへの有料登録は不要です。開発用に直接起動する場合は `pnpm dev` を使います。
+The build creates arm64 DMG and ZIP files in `release/`. You don't need a paid Apple Developer Program membership to build the app for your Mac. Run `pnpm dev` to open a development build.
 
 ~~~sh
 pnpm typecheck
@@ -33,55 +35,62 @@ pnpm test
 pnpm test:e2e
 ~~~
 
-## 使い方
+## Everyday use
 
-1. 初回起動時は書式付きエディタのお手本メモにすぐ入力できます。`# ` で見出し、`**太字**` で太字、`- ` で箇条書きが入力中に反映されます。Explorer の **New Note** または `⌘N` でメモを増やせます。
-2. Explorer の **Import** アイコンから **Import Files…** または **Import Folder…** を選びます。Finder からドロップしたファイルも Notes にコピーされます。開きたいペインを指定するには、そのペインのタイトルにドロップしてください。Markdown、テキスト、PDF、画像、JSON、YAML、CSV、Mermaid、静的 HTML を開けます。
-3. Markdown の目の隣にあるボタンで書式付き編集とソースを切り替えます。目のボタンは読み取り専用プレビューと直前の編集モードを切り替えます。ペインごとに表示モードを設定でき、同じファイルの編集内容は別のペインのプレビューにも反映されます。1つの Mermaid コードフェンスだけで構成されたメモでは、ペイン全体に図を表示します。図は幅に収まり、長い図はスクロールやドラッグで末尾まで移動できます。ズームや SVG・PNG への書き出しもできます。
-   Markdownの編集中はペイン上部の **Insert Mermaid Block** ボタン、または **⇧⌘M** で Mermaid ブロックを挿入できます。カーソルはブロック内に移動します。
-4. **New Tab** で最大5ペインのワークスペースタブを追加できます。ペインのタイトルを別ペインの上下左右にドロップすると、ガイドの位置に分割して移動します。中央へのドロップでは2ペインを入れ替えます。境界のドラッグで比率を調整できます。三点メニューや取り込みメニューは外側のクリックまたは `Esc` で閉じられます。
-5. **⌘P** で名前やパスからファイルを探します。拡張子指定の例は `ext:md` です。**⇧⌘F** で本文、**⇧⌘P** でコマンドを検索できます。左上の **Toggle Explorer** でサイドバーを開閉できます。書式付きエディタの外では **⌘B** も使えます。
-6. Explorer の **Open Terminal** アイコンまたは **Control + Backtick** でターミナルを開きます。タブを切り替えてもシェルは動作し、再起動すると保存された作業ディレクトリで新しいシェルが起動します。
-7. **Export .md** で別ファイルに書き出します。最初に選んだフォルダが次回の既定になります。三点メニューから別名での書き出し、Explorer から複数のメモやフォルダの書き出しもできます。Markdown 以外の資料はペインの三点メニューに **Export Copy** があります。
+1. **Write a note.** On first launch, you can type straight into the editable welcome note. In rich-text mode, typing `# ` creates a heading, `**bold**` makes text bold, and `- ` starts a list. Create another note with **New Note** in Explorer or **⌘N**.
+2. **Import a reference.** Choose **Import Files…** or **Import Folder…** from the Explorer's **Import** menu, or drag files in from Finder. They are copied into Notes. Drop a file on a pane title to open it in that pane. Supported formats include Markdown, plain text, PDF, images, JSON, YAML, CSV, Mermaid, and static HTML.
+3. **Switch between writing and preview.** The button beside the eye switches between rich-text and source editing. The eye switches between read-only preview and your last editing mode. Each pane has its own mode, and edits show up in other panes previewing the same file. A note containing only one Mermaid code block displays the diagram across the pane. You can pan or scroll a long diagram, zoom, or export it as SVG or PNG. To insert a Mermaid block while writing, choose **Insert Mermaid Block** or press **⇧⌘M**. The cursor moves inside the block.
+4. **Arrange your workspace.** **New Tab** opens a workspace with room for up to five panes. Drag a pane's title to another pane's top, bottom, left, or right edge to split the view there. Drop in the middle to swap panes. Drag a divider to resize them. Click outside a menu or press **Esc** to close it.
+5. **Find a file or command.** Use **⌘P** to search by file name or path, or try `ext:md` to filter by extension. **⇧⌘F** searches note contents, and **⇧⌘P** opens the command palette. **Toggle Explorer** shows or hides the sidebar. **⌘B** also works outside the rich-text editor.
+6. **Open a terminal.** Use **Open Terminal** in Explorer or press **Control + Backtick**. The shell keeps running when you switch tabs. When the app restarts, a new shell opens in the saved working directory.
+7. **Export a copy.** **Export .md** writes the note to a separate file. The first selected destination becomes the default. Use the pane menu to export with a different name, or Explorer to export multiple notes or folders. For other kinds of files, use **Export Copy** in the pane menu.
 
-Explorer のファイル行のゴミ箱アイコンで Notes のコピーをゴミ箱へ移せます。`⌘` を押しながらクリックすると選択を追加・解除し、`Shift` を押しながらクリックすると表示中の範囲を選択します。親フォルダと子を一緒にゴミ箱へ移すと、親フォルダの中に子が残ります。選択したメモはまとめて書き出せます。ゴミ箱では選択分または全件を復元・完全削除でき、完全削除は件数を確認してから実行します。復元先に同名項目がある場合はゴミ箱に残り、失敗理由を表示します。
+### Trash and restore
 
-**Settings › 外観** で Light、Dark、System、Paper、Pine、Midnight を選べます。アクセント・背景・文字色を変更するとサンプルに反映され、読みづらい組み合わせは表示時に調整します。テーマのリセットで標準色に戻せます。
+Use the trash icon next to an Explorer entry to move the Notes copy to Trash. **⌘-click** toggles individual selections and **Shift-click** selects a range of visible entries. When a selected folder and its children move to Trash together, its children remain inside it. You can export selected notes in a batch.
 
-Notes の管理コピーがディスク上で変更された場合、未保存の編集がなければ再読み込みします。競合時はディスク上の版と編集中の版を保持し、どちらを表示するか、または別ファイルに書き出すかを選べます。未保存の復旧データがある場合は次回起動時に表示します。
+In Trash you can restore or permanently delete the selection or all items. The app asks for confirmation before permanent deletion. If a file with the same name already exists at the restore destination, the item stays in Trash and you'll see why it wasn't restored.
 
-## はじめて使うとき
+### Appearance and external changes
 
-初めて開いた空のライブラリには「はじめてのegomemo.md」が一度だけ入ります。書きかえたり、削除したりできます。**設定 › 使い方** はいつでも読み直せます。
+Under **Settings → 外観 (Appearance)**, choose Light, Dark, System, Paper, Pine, or Midnight. Adjust accent, background, and text colors in the preview. The app adjusts colors that would be difficult to read, and you can reset the theme to its defaults.
 
-## テンプレートとメモ間リンク
+If the managed copy of an open note changes on disk, egomemo reloads it if you have no unsaved edits. If both versions changed, it keeps the on-disk version and your draft. You can choose which version to show or export a separate file. If there's unsaved recovery data, the app offers it at the next launch.
 
-- Explorerの **New from Template** から日報・議事録・調べもののひな形を選べます。**設定 › テンプレート** で自分のひな形を追加・編集できます。通常の **New Note** と **⌘N** は空のメモを作ります。
-- Explorerのファイル行で、ゴミ箱の左にあるピンを押すと **Bookmarks** に追加できます。もう一度押すとピン留めを解除します。
-- リンク先にしたい文章を選び、ペイン上部の **Copy Note Link** を押します。別のメモでリンクを付ける文章を選び、**⌘V**。プレビューでクリック（書式付き編集なら⌘クリック）すると、別タブのプレビューでその一節に移動します。メモの移動・改名や、選んだ文章を書き換えた場合の自動追跡はありません。
+## First launch
 
-## HTML プレビュー
+An empty library gets one editable welcome note named `はじめてのegomemo.md`. You can change or delete it. To revisit the in-app guide, open **Settings → 使い方 (How to Use)**.
 
-`.html` と `.htm` は独立した読み取り専用ペインで表示します。日報、速報、レポートのインライン CSS、日付や `#quiz` へのページ内リンク、標準の `details` / `summary`、HTML に埋め込んだ画像を扱えます。外部 JavaScript に依存する日付・カテゴリ抽出や動的 UI は対象外です。HTML 内の JavaScript、外部リンク、外部通信、ローカルの別ファイルへの参照は遮断します。複数 MB の HTML はファイル処理 Worker で読み込んでから、メイン画面とオリジンを共有しないサンドボックス内で表示します。
+## Templates, bookmarks, and links
 
-## 保存と構成
+- Choose **New from Template** for a daily report, meeting notes, or research notes. Add or edit your own templates under **Settings → テンプレート (Templates)**. **New Note** and **⌘N** still create a blank note.
+- The pin beside the trash icon adds the file to **Bookmarks**. Click it again to unpin it.
+- Select the text you want to link to and choose **Copy Note Link**. In another note, select the text to turn into a link and press **⌘V**. Click the link in preview, or **⌘-click** in rich-text mode, to open the target passage in a new preview tab. Links don't automatically follow moved or renamed notes, or passages whose selected text has been edited.
 
-- メモと資料は Electron の `userData` 内の `notes/` に保存します。macOS の既定の場所は `~/Library/Application Support/egomemo/notes/` です。取り込んだファイルの編集、移動、削除はここにあるコピーに適用し、同じ名前のファイルを取り込むと連番を付けます。書き出しでも保存先に同じ名前のファイルがあれば、連番を付けるか、Markdown の設定に従いスキップします。
-- 以前の外部フォルダを使うバージョンから更新すると、タブやペインの配置を復元します。外部ファイルが開かれていたペインは空に戻り、最初のウィンドウでそのペインが選択中なら新規メモを開きます。以前のセッションは `userData` 内の `session.before-managed-notes.json` に保管します。従来のフォルダやファイルは **Import** から必要なものを取り込めます。
-- 設定、ウィンドウとタブ、ゴミ箱、復旧データも `userData` に保存します。画像添付は Notes 内の `.assets/images/` に置き、Markdown に相対パスを書きます。書き出しで必要な画像もコピーできます。
-- Electron の Main Process がファイルアクセス権、リビジョン付き保存、外部変更、PTY を管理します。ファイルアクセスは OS のディレクトリ記述子を使い、シンボリックリンクやハードリンクを経由した読み書きを拒否します。context isolation と sandbox を有効にした preload が検証済み IPC のみを公開し、React と Zustand がウィンドウごとの再帰的な分割レイアウトを管理します。
-- ソースは CodeMirror、リッチ編集は Tiptap、プレビューは unified、KaTeX、Mermaid、PDF.js、ターミナルは xterm.js と node-pty を使用します。編集されていない Markdown ブロックは元の記法を保持します。リッチ編集で表現できないブロックは原文のまま表示し、ソースで編集できます。
+## Static HTML preview
 
-## 検証と制約
+Files ending in `.html` or `.htm` open in a read-only pane. Inline CSS, in-page links such as `#quiz`, native `details` and `summary` sections, and embedded images work. Dynamic features that depend on external JavaScript, such as filtering a report by date or category, do not.
 
-- E2E は合成データを使って Electron の実際のウィンドウを操作します。初回入力、旧セッションの移行、同名ファイルの取り込み、原本のバイト一致、ペインのドラッグ操作、保存と復元を確認します。OS ダイアログの選択はテストで渡し、外部ドロップは実ファイルを指定して Chromium の入力経路に送ります。HTML 検証では約6 MB、1,150件の記事を含む合成速報とクイズ資料を使い、狭いペインでの表示、ページ内リンク、折りたたみ、通信の遮断を確認します。
-- テキストと HTML は8 MiB、PDF と画像は80 MiB まで開けます。クラッシュ復旧用に最後の編集中データを自動保存とは別に保持します。
-- Markdown に相対パスで書かれた画像を表示するには、メモと画像を含むフォルダをまとめて取り込んでください。取り込み時にはシンボリックリンクとハードリンクを除外します。
-- 安全なシェル起動のため、ユーザーのシェル初期化スクリプトは読み込まず、コマンド履歴は各セッション内に保持します。シェル内での `cd` は設定上の起動ディレクトリを変更しません。
-- ファイルの差し替えには atomic rename を使用します。外部アプリが交換済みの古い inode を開いたまま追記する操作や、元ファイルの拡張属性・ACL は引き継げません。日本語 IME の実機操作と Finder のドラッグ＆ドロップは macOS での手動確認項目です。
+The preview blocks HTML scripts, external links, network requests, and references to other local files. Larger reports are read by a file worker and rendered in a sandbox that doesn't share its origin with the app's main view.
 
-## ライセンス・作者
+## Files and architecture
 
-egomemoのコードは [GNU GPL v3.0](../LICENSE) で利用できます。改変版を配布する場合は、ライセンスに従って対応するソースも受け取る人に提供してください。同梱する第三者のコード・素材にはそれぞれのライセンスが適用されます。[第三者ライセンスとソース](../THIRD-PARTY.md)を参照してください。
+- Notes and references are stored under the Electron user-data directory, normally `~/Library/Application Support/egomemo/notes/` on macOS. Edits, moves, and deletions apply to that managed copy. Imports with a duplicate name get a number suffix. Exports either get a suffix or are skipped, depending on your Markdown export settings.
+- When updating from an earlier version that opened external folders directly, egomemo restores tab and pane layouts. Panes that held external files reopen empty; if an empty pane was selected in the first window, it opens a new note. The previous session is saved as `session.before-managed-notes.json` in user data. Use **Import** to bring in the old files you need.
+- Settings, window and tab layouts, Trash, and recovery files are also stored in the user-data directory. Image attachments are kept in `.assets/images/` under Notes and referenced by relative path. Exports can copy the necessary images as well.
+- Electron's main process manages file authorization, revision checks, external changes, and terminal sessions. File operations use directory descriptors and reject symbolic and hard links. A sandboxed, context-isolated preload exposes validated IPC, and React and Zustand manage the split layout for each window.
+- The source editor uses CodeMirror, the rich-text editor uses Tiptap, previews use unified, KaTeX, Mermaid, and PDF.js, and the terminal uses xterm.js and node-pty. Unedited Markdown blocks keep their original syntax. Blocks the rich editor cannot represent are preserved and can be edited in source mode.
 
-作者：[@seiyaosawa](https://github.com/seiyaosawa)。egomemoの名前と公式アイコンはコードのライセンスとは別です。改変版の名前やアイコンについては [BRANDING.md](../BRANDING.md) を参照してください。
+## Testing and limits
+
+- End-to-end tests operate Electron windows with synthetic data. They cover first input, older session migration, same-name imports, byte-for-byte preservation of originals, pane dragging, saving, and restoration. Tests supply OS dialog choices and send real file drops through Chromium. HTML cases use a synthetic report of about 6 MB and 1,150 stories plus a quiz to check narrow panes, in-page navigation, disclosure sections, and blocked network access.
+- Text and HTML previews support files up to 8 MiB; PDF and image previews support files up to 80 MiB. Crash recovery data is stored separately from autosaved notes.
+- For Markdown that references images by relative path, import the folder that contains both the note and its images. Imports exclude symbolic and hard links.
+- Terminal sessions don't load your shell initialization scripts. Command history stays within each session, and changing directories with `cd` doesn't change the startup directory preference.
+- File replacement uses atomic rename. It doesn't preserve extended attributes or access-control lists, and another app writing through an already-open file descriptor may still write to the old file. Actual Japanese IME behavior and Finder drag and drop are checked manually on macOS.
+
+## License and author
+
+egomemo's code is licensed under [GNU GPL v3.0](../LICENSE). If you distribute a modified build, provide its corresponding source as required by the license. Third-party code and assets retain their own licenses; see [third-party notices and source](../THIRD-PARTY.md).
+
+Created by [@seiyaosawa](https://github.com/seiyaosawa). The egomemo name and official icon are separate from the code license; see [BRANDING.md](../BRANDING.md).
