@@ -52,6 +52,10 @@ pnpm dist:mac
 
 The DMG is created in `release/`. You don’t need a paid Apple Developer Program membership to build it on your own Mac. See the [user and development guide](docs/guide.md) for more details and test commands. For distribution notes, see the [v1.0.0 release notes](docs/releases/v1.0.0.en.md).
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report a bug or submit a change.
+
 ## License
 
 Created by [@seiyaosawa](https://github.com/seiyaosawa).
