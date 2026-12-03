@@ -1,6 +1,6 @@
 # Contributing to egomemo
 
-Thanks for trying egomemo. Bug reports, documentation fixes, and small improvements are welcome. You can write in English or Japanese.
+Thanks for trying egomemo. Bug reports, documentation fixes, and small improvements are welcome. Please use English for issues and pull requests so everyone can follow the discussion.
 
 ## Report a bug or suggest a change
 
