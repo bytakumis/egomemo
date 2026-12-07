@@ -60,6 +60,47 @@ fn managed_imports_are_independent_and_reject_links_and_storage() -> io::Result<
 }
 
 #[test]
+fn folder_import_preserves_nested_contents_and_keeps_the_existing_folder() -> io::Result<()> {
+    let temp = Temp::new()?;
+    let library = Library::open(&temp.0.join("profile"))?;
+    let source = temp.0.join("資料");
+    std_fs::create_dir_all(source.join("nested/empty"))?;
+    std_fs::write(source.join("nested/文書.md"), b"# imported\r\n")?;
+    let existing = library.root.join("資料");
+    std_fs::create_dir(&existing)?;
+    std_fs::write(existing.join("existing.md"), "existing")?;
+
+    let imported = library.import(&source, &library.root)?.path;
+
+    assert_eq!(imported, library.root.join("資料 2"));
+    assert_eq!(
+        std_fs::read(imported.join("nested/文書.md"))?,
+        b"# imported\r\n"
+    );
+    assert!(imported.join("nested/empty").is_dir());
+    assert_eq!(std_fs::read(existing.join("existing.md"))?, b"existing");
+    assert_eq!(std_fs::read_dir(&library.root)?.count(), 2);
+    Ok(())
+}
+
+#[test]
+fn rejected_folder_import_leaves_neither_a_copy_nor_a_staging_folder() -> io::Result<()> {
+    let temp = Temp::new()?;
+    let library = Library::open(&temp.0.join("profile"))?;
+    let source = temp.0.join("oversized");
+    std_fs::create_dir_all(source.join("nested"))?;
+    std_fs::write(source.join("ordinary.md"), "a valid note")?;
+    File::create(source.join("nested/too-large.bin"))?.set_len(MEDIA_BYTES as u64 + 1)?;
+
+    let error = library.import(&source, &library.root).unwrap_err();
+
+    assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+    assert_eq!(std_fs::read_dir(&library.root)?.count(), 0);
+    assert_eq!(std_fs::read(source.join("ordinary.md"))?, b"a valid note");
+    Ok(())
+}
+
+#[test]
 fn stale_writes_leave_external_bytes_and_legacy_drafts_are_recoverable() -> io::Result<()> {
     let temp = Temp::new()?;
     let profile = temp.0.join("profile");

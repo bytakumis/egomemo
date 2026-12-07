@@ -11,7 +11,8 @@ pub use settings::{Settings, Template};
 use regex::RegexBuilder;
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::cmp::Ordering;
-use std::fs as std_fs;
+use std::ffi::OsStr;
+use std::fs::{self as std_fs, File};
 use std::io;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::path::{Component, Path, PathBuf};
@@ -684,21 +685,40 @@ fn copy_numbered(source: &Path, target: &Path, directory: bool) -> io::Result<Pa
         })
         .map(|created| created.expect("numbering is enabled"));
     }
-    let stage = target.with_file_name(format!(".egomemo-stage-{}", new_id()));
-    fs::mkdir(&stage)?;
-    let mut count = 0;
-    let copied = copy_contents(source, &stage, &mut count).and_then(|()| {
-        fs::numbered(target, false, |candidate| {
-            fs::move_exclusive(&stage, candidate)
-        })
-    });
-    if copied.is_err() {
-        let _ = fs::remove_tree(&stage, true);
-    }
-    copied.map(|created| created.expect("numbering is enabled"))
+    let parent = fs::directory(
+        target
+            .parent()
+            .ok_or_else(|| invalid("Missing parent directory"))?,
+    )?;
+    let stage_name = format!(".egomemo-stage-{}", new_id());
+    let stage_name = OsStr::new(&stage_name);
+    let root = fs::create_staged_subdirectory(&parent, stage_name)?;
+    let result = (|| {
+        let mut count = 0;
+        copy_contents(source, &root, &mut count)?;
+        // On macOS, F_FULLFSYNC drains earlier fsync writes on the same
+        // device. Keep the tree private until that device flush succeeds.
+        root.sync_all()?;
+        fs::rename_staged_folder(&parent, &root, stage_name, target)
+    })();
+    let published = match result {
+        Ok(path) => path,
+        Err(error) => {
+            let _ = fs::discard_staged_folder(&parent, stage_name, &root);
+            return Err(error);
+        }
+    };
+    parent.sync_all().map_err(|error| {
+        io::Error::other(format!(
+            "Folder was copied to {}, but its durability could not be confirmed: {error}",
+            published.display()
+        ))
+    })?;
+    fs::check_folder_location(&published, &root)?;
+    Ok(published)
 }
 
-fn copy_contents(source: &Path, destination: &Path, count: &mut usize) -> io::Result<()> {
+fn copy_contents(source: &Path, destination: &File, count: &mut usize) -> io::Result<()> {
     for entry in fs::list(source, false)? {
         *count += 1;
         if *count > MAX_ENTRIES {
@@ -711,15 +731,14 @@ fn copy_contents(source: &Path, destination: &Path, count: &mut usize) -> io::Re
             .path
             .file_name()
             .ok_or_else(|| invalid("Missing file name"))?;
-        let target = destination.join(name);
         if entry.directory {
-            fs::mkdir(&target)?;
-            copy_contents(&entry.path, &target, count)?;
+            let child = fs::create_staged_subdirectory(destination, name)?;
+            copy_contents(&entry.path, &child, count)?;
         } else {
-            fs::store(&target, &fs::read(&entry.path, MEDIA_BYTES)?, None)?;
+            fs::write_staged_file(destination, name, &fs::read(&entry.path, MEDIA_BYTES)?)?;
         }
     }
-    Ok(())
+    fs::sync_to_device(destination)
 }
 
 fn lines(text: &str) -> impl Iterator<Item = &str> {

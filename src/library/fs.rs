@@ -1,4 +1,4 @@
-use std::ffi::{CStr, CString, OsString};
+use std::ffi::{CStr, CString, OsStr, OsString};
 use std::fs::{File, Metadata};
 use std::io::{self, Read, Seek, Write};
 use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd, RawFd};
@@ -28,19 +28,25 @@ fn name(value: &std::ffi::OsStr) -> io::Result<CString> {
     CString::new(value.as_bytes()).map_err(|_| invalid("Invalid path"))
 }
 
+const DIRECTORY_FLAGS: libc::c_int =
+    libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC;
+
+fn open_directory_at(dir: RawFd, leaf: &CStr) -> io::Result<File> {
+    descriptor(unsafe { libc::openat(dir, leaf.as_ptr(), DIRECTORY_FLAGS) })
+}
+
 pub(super) fn directory(path: &Path) -> io::Result<File> {
     let mut parts = path.components();
     if parts.next() != Some(Component::RootDir) {
         return Err(invalid("Expected an absolute directory path"));
     }
-    let flags = libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC;
-    let mut fd = descriptor(unsafe { libc::open(c"/".as_ptr(), flags) })?;
+    let mut fd = descriptor(unsafe { libc::open(c"/".as_ptr(), DIRECTORY_FLAGS) })?;
     for part in parts {
         let Component::Normal(part) = part else {
             return Err(invalid("Invalid directory path"));
         };
         let part = name(part)?;
-        fd = descriptor(unsafe { libc::openat(fd.as_raw_fd(), part.as_ptr(), flags) })?;
+        fd = open_directory_at(fd.as_raw_fd(), &part)?;
     }
     Ok(fd)
 }
@@ -167,7 +173,10 @@ impl Drop for DirStream {
 }
 
 pub(super) fn list(path: &Path, include_special: bool) -> io::Result<Vec<Entry>> {
-    let file = directory(path)?;
+    list_directory(directory(path)?, path, include_special)
+}
+
+fn list_directory(file: File, path: &Path, include_special: bool) -> io::Result<Vec<Entry>> {
     let fd = file.as_raw_fd();
     let ptr = unsafe { libc::fdopendir(fd) };
     if ptr.is_null() {
@@ -223,6 +232,104 @@ pub(super) fn ensure_dir(path: &Path) -> io::Result<()> {
 
 fn rename(from_dir: RawFd, from: &CStr, to_dir: RawFd, to: &CStr, flag: u32) -> io::Result<()> {
     check(unsafe { libc::renameatx_np(from_dir, from.as_ptr(), to_dir, to.as_ptr(), flag) })
+}
+
+fn create_file_at(dir: RawFd, leaf: &CStr) -> io::Result<File> {
+    let flags = libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC;
+    descriptor(unsafe { libc::openat(dir, leaf.as_ptr(), flags, 0o600 as libc::c_uint) })
+}
+
+pub(super) fn sync_to_device(file: &File) -> io::Result<()> {
+    loop {
+        match check(unsafe { libc::fsync(file.as_raw_fd()) }) {
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            result => return result,
+        }
+    }
+}
+
+pub(super) fn create_staged_subdirectory(dir: &File, leaf: &OsStr) -> io::Result<File> {
+    let leaf = name(leaf)?;
+    let fd = dir.as_raw_fd();
+    check(unsafe { libc::mkdirat(fd, leaf.as_ptr(), 0o700) })?;
+    let child = open_directory_at(fd, &leaf)?;
+    if child.metadata()?.dev() != dir.metadata()?.dev() {
+        return Err(invalid("Staged folder must be on the destination device"));
+    }
+    Ok(child)
+}
+
+pub(super) fn write_staged_file(dir: &File, leaf: &OsStr, bytes: &[u8]) -> io::Result<()> {
+    let mut file = create_file_at(dir.as_raw_fd(), &name(leaf)?)?;
+    file.write_all(bytes)?;
+    sync_to_device(&file)
+}
+
+fn check_directory_at(dir: RawFd, leaf: &CStr, expected: &Metadata) -> io::Result<()> {
+    let actual = stat_at(dir, leaf)?;
+    if !is_dir(&actual) || actual.st_dev as u64 != expected.dev() || actual.st_ino != expected.ino()
+    {
+        return Err(invalid("Folder location changed during the copy"));
+    }
+    Ok(())
+}
+
+pub(super) fn rename_staged_folder(
+    parent: &File,
+    staged: &File,
+    source: &OsStr,
+    target: &Path,
+) -> io::Result<PathBuf> {
+    let current = directory(
+        target
+            .parent()
+            .ok_or_else(|| invalid("Missing parent directory"))?,
+    )?
+    .metadata()?;
+    let expected = parent.metadata()?;
+    if (current.dev(), current.ino()) != (expected.dev(), expected.ino()) {
+        return Err(invalid("Destination folder moved during the copy"));
+    }
+    let fd = parent.as_raw_fd();
+    let source = name(source)?;
+    let metadata = staged.metadata()?;
+    numbered(target, false, |candidate| {
+        let leaf = name(
+            candidate
+                .file_name()
+                .ok_or_else(|| invalid("Missing target name"))?,
+        )?;
+        check_directory_at(fd, &source, &metadata)?;
+        rename(fd, &source, fd, &leaf, libc::RENAME_EXCL)
+    })
+    .map(|path| path.expect("numbering is enabled"))
+}
+
+pub(super) fn check_folder_location(path: &Path, expected: &File) -> io::Result<()> {
+    let (dir, leaf) = parent(path)?;
+    check_directory_at(dir.as_raw_fd(), &leaf, &expected.metadata()?)
+}
+
+pub(super) fn discard_staged_folder(dir: &File, leaf: &OsStr, staged: &File) -> io::Result<()> {
+    let leaf = name(leaf)?;
+    let parent = dir.as_raw_fd();
+    let metadata = staged.metadata()?;
+    check_directory_at(parent, &leaf, &metadata)?;
+    for child in list_directory(staged.try_clone()?, Path::new(""), true)? {
+        let child_name = child.path.as_os_str();
+        let child_leaf = name(child_name)?;
+        if child.directory {
+            let child_dir = open_directory_at(staged.as_raw_fd(), &child_leaf)?;
+            if child_dir.metadata()?.dev() != metadata.dev() {
+                return Err(invalid("Staged folder must be on the destination device"));
+            }
+            discard_staged_folder(staged, child_name, &child_dir)?;
+        } else {
+            check(unsafe { libc::unlinkat(staged.as_raw_fd(), child_leaf.as_ptr(), 0) })?;
+        }
+    }
+    check_directory_at(parent, &leaf, &metadata)?;
+    check(unsafe { libc::unlinkat(parent, leaf.as_ptr(), libc::AT_REMOVEDIR) })
 }
 
 pub(super) fn move_exclusive(source: &Path, target: &Path) -> io::Result<()> {
@@ -325,9 +432,7 @@ pub(super) fn store(path: &Path, bytes: &[u8], previous: Option<&[u8]>) -> io::R
     };
 
     let temp = CString::new(format!(".egomemo-stage-{}", new_id())).unwrap();
-    let flags = libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC;
-    let mut file =
-        descriptor(unsafe { libc::openat(dir, temp.as_ptr(), flags, 0o600 as libc::c_uint) })?;
+    let mut file = create_file_at(dir, &temp)?;
     let mut staged = Staged {
         parent: &parent,
         name: temp,
