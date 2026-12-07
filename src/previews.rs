@@ -31,11 +31,13 @@ const BASE: Rect = Rect {
         height: 450.,
     },
 };
+const CONTROL_ROW_HEIGHT: f64 = 35.0;
+const PREVIEW_TOOLBAR_HEIGHT: f64 = CONTROL_ROW_HEIGHT + 16.0;
 const CHILD: Rect = Rect {
     origin: BASE.origin,
     size: Size {
         width: BASE.size.width,
-        height: 415.,
+        height: BASE.size.height - PREVIEW_TOOLBAR_HEIGHT,
     },
 };
 const TOOLBAR: Rect = Rect {
@@ -45,7 +47,7 @@ const TOOLBAR: Rect = Rect {
     },
     size: Size {
         width: BASE.size.width,
-        height: 35.,
+        height: PREVIEW_TOOLBAR_HEIGHT,
     },
 };
 const RESIZE_BOTH: usize = 18;
@@ -381,7 +383,7 @@ unsafe fn panel(state: Viewer, controls: &[(Control, &str)]) -> Id {
         x += frame.size.width + 3.;
         let _: () = msg_send![item, release];
     }
-    let _: () = msg_send![bar, setFrame: Rect::new(0., 0., x, 35.)];
+    let _: () = msg_send![bar, setFrame: Rect::new(0., 0., x, CONTROL_ROW_HEIGHT)];
     let _: () = msg_send![scroll, setDocumentView: bar];
     let _: () = msg_send![root, addSubview: scroll];
     let _: () = msg_send![bar, release];
